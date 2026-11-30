@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/*.mp4)",
+      "Read(**/*.m4a)",
+      "Read(**/*.mov)",
+      "Read(**/.sbaic/state.json)"
+    ],
+    "ask": [
+      "Bash(rm:*)",
+      "Bash(del:*)",
+      "Bash(git push:*)"
+    ]
+  }
+}

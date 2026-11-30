@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SBAIC Plugin Guide</title>
+<style>
+:root{--navy:#0a2351;--royal:#1e6fd9;--sky:#e8f4ff;--teal:#1fb59f;--ink:#0d1b33;--muted:#5a6b85}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.45 "Segoe UI",Inter,system-ui,sans-serif}
+.wrap{width:1600px;padding:40px 48px 48px}
+h1{font-size:44px;line-height:1.05;margin:0 0 6px;color:var(--navy);letter-spacing:-.02em}
+.lead{font-size:22px;color:var(--muted);margin:0 0 30px}
+.sec{border:1.5px solid #d6e2f2;border-radius:18px;padding:22px 22px 24px;margin-bottom:26px;background:#fbfdff}
+.sec h2{margin:0 0 16px;font-size:20px;color:var(--navy)}
+.row{display:flex;align-items:stretch;gap:0}
+.card{flex:1;border-radius:14px;padding:14px 16px;background:#fff;border:1.5px solid #d6e2f2}
+.card.blue{background:var(--sky);border-color:#a9c9f2}
+.card b{display:block;font-size:16px;margin-bottom:6px;color:var(--navy)}
+.card code{font:13px Consolas,monospace;background:#eef3fa;padding:1px 4px;border-radius:4px}
+.card i{font-style:normal;color:var(--royal);font-weight:600}
+.ar{width:44px;display:flex;align-items:center;justify-content:center;color:var(--royal);font-size:26px;flex:none}
+.loop{margin:12px 0 0 0;color:var(--muted);font-size:14px;text-align:center}
+.two{display:grid;grid-template-columns:1.8fr 1fr;gap:26px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+ul{margin:0;padding-left:20px}li{margin:6px 0}
+.foot{color:var(--muted);font-size:13px;margin-top:6px}
+</style></head><body><div class="wrap">
+<h1>SBAIC consultant plugin</h1>
+<p class="lead">Set up once, then one command for each step of an engagement</p>
+
+<div class="sec"><h2>1. Set up (once)</h2><div class="row">
+<div class="card"><b>Install Python 3</b>The scripts and hooks use plain Python, no extra packages. On Windows tick "Add python.exe to PATH".</div><div class="ar">&rarr;</div>
+<div class="card"><b>Add the plugin in Claude Code</b><code>/plugin marketplace add Jannisar01/sbaic-consultant-plugin</code><br><code>/plugin install sbaic@sbaic-local</code><br>Restart Claude Code if asked.</div><div class="ar">&rarr;</div>
+<div class="card blue"><b>/sbaic:setup</b>Asks your name, work email, director, OneDrive Recordings folder, team sheet tabs, Workday and Zoho links, and billing rule.</div><div class="ar">&rarr;</div>
+<div class="card"><b>Your workspace is ready</b>Client template, transcript inbox, ledger (clients, sessions, hours), outbox for drafts, reports, CLAUDE.md, safety settings.</div>
+</div></div>
+
+<div class="sec"><h2>2. Engagement lifecycle</h2><div class="row">
+<div class="card blue"><b>/sbaic:new-client</b><i>For:</i> starting a client (step 1.0x)<br><i>How:</i> copies the client template, adds a ledger row, summarizes the intake survey into the profile.</div><div class="ar">&rarr;</div>
+<div class="card blue"><b>/sbaic:pre-discovery</b><i>For:</i> prepping discovery (step 2.03)<br><i>How:</i> internal brief from intake and public info, hypotheses, questions, a 60-minute agenda.</div><div class="ar">&rarr;</div>
+<div class="card blue"><b>/sbaic:after-meetings</b><i>For:</i> after a day of sessions<br><i>How:</i> copies recordings from OneDrive, downloads Teams transcripts in Chrome, files them, reads the meeting length.</div><div class="ar">&rlarr;</div>
+<div class="card blue"><b>/sbaic:process-session</b><i>For:</i> every meeting (steps 3.01 to 4.05)<br><i>How:</i> analysis, client brief, claim check, HTML brief, Next Steps, hours by the billing rule, follow-up email draft.</div><div class="ar">&rarr;</div>
+<div class="card blue"><b>/sbaic:wrap-up</b><i>For:</i> the last session (step 18)<br><i>How:</i> recap of what the client now has and their next steps, plus a closing email draft.</div><div class="ar">&rarr;</div>
+<div class="card blue"><b>/sbaic:final-report</b><i>For:</i> closing out (step 19)<br><i>How:</i> report built from the ledger, internal lessons kept apart, phase set to 5. Closed.</div>
+</div><p class="loop">after-meetings and process-session repeat for each session</p></div>
+
+<div class="two">
+<div class="sec"><h2>3. Any time and weekly</h2><div class="grid5">
+<div class="card"><b>/sbaic:catch-up</b>Reads Outlook, calendar and Teams in Chrome. Notes who replied and who is waiting. Drafts emails; sends only the numbers you approve.</div>
+<div class="card"><b>/sbaic:log</b>Logs a session, no-show, email or other hours. Session = time rounded to 0.5 h + 0.5 prep + 0.5 post. Email = 0.25 h.</div>
+<div class="card"><b>/sbaic:week</b>Hours tables for the team sheet, Workday and Zoho. Helps enter them and stops before Submit.</div>
+<div class="card"><b>/sbaic:check</b>Finds unfiled transcripts, missing briefs, blank Next Steps, unlogged sessions and clients near the hour cap.</div>
+<div class="card"><b>/sbaic:help</b>Lists every command and shows your current status.</div>
+</div></div>
+<div class="sec"><h2>Safety rails (always on)</h2><ul>
+<li>Files in a meeting's source/ folder can't be edited, moved or deleted</li>
+<li>The dashboard is backed up before any edit</li>
+<li>Client text is checked for dashes, apologies, internal talk and hype</li>
+<li>Each session opens with inbox count, unlogged hours and next meetings</li>
+<li>Nothing is sent, booked or submitted without your OK</li>
+<li>No client data ships with the plugin</li></ul></div>
+</div>
+
+<div class="sec"><h2>4. Client card and client agent</h2><div class="row">
+<div class="card blue"><b>CLIENT.md card (one page per client)</b>Goals, the nine questions answered, decisions, open homework on both sides, next agenda, contacts and tone notes. A ledger block shows step, hours used against the cap, last contact and next meeting. Rewritten by /sbaic:process-session after every meeting.</div><div class="ar">&rarr;</div>
+<div class="card blue"><b>/sbaic:client and the client-agent</b><i>For:</i> "where are we with this client?", prepping the next session, a check-in draft, or a drift check.<br><i>How:</i> one shared agent reads only that client's card, latest brief and Next Steps. Name a client in any message and the card is pointed out automatically.</div><div class="ar">&rarr;</div>
+<div class="card"><b>Drift flags</b>No contact in 14 days, 80% of the hours cap, homework overdue, a decision contradicted later, no next meeting booked. /sbaic:catch-up runs the agent once per active client and puts these in its report.</div>
+</div></div>
+</div></body></html>

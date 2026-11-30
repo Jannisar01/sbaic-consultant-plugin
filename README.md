@@ -1,0 +1,110 @@
+# SBAIC consultant plugin (`sbaic`)
+
+A Claude Code plugin for Small Business AI Center consultants. Install it, run `/sbaic:setup`, and you get an organized workspace plus commands for the whole engagement: intake, pre-discovery, discovery, working sessions, wrap-up and final report, with hours tracking and browser-based Outlook and Teams workflows.
+
+It ships with **no client data, names or hours**. Everything personal comes from your own answers in setup and lives only in your workspace.
+
+![SBAIC plugin guide: setup, lifecycle commands, weekly commands, safety rails and the client card](docs/plugin-guide.png)
+
+The same guide as an editable whiteboard: [SBAIC Plugin Guide](https://claude.ai/artifact/PqNFKDiwURQMHyCKVXfc7G). A copy of the board's content is in [`docs/whiteboard.json`](docs/whiteboard.json), and [`docs/plugin-guide.html`](docs/plugin-guide.html) is the page the image above was made from.
+
+## Install
+
+1. Make sure Python 3 is installed and `python` works in a terminal (Windows: python.org installer, tick "Add python.exe to PATH").
+2. In Claude Code, add this repository as a plugin marketplace and install the plugin:
+   ```
+   /plugin marketplace add Jannisar01/sbaic-consultant-plugin
+   /plugin install sbaic@sbaic-local
+   ```
+   No GitHub access? Download the repository as a ZIP, unzip it, and use the folder path instead: `/plugin marketplace add C:\path\to\sbaic-consultant`.
+   Restart Claude Code if asked.
+3. Open Claude Code in the folder you want as your workspace (an empty folder is best) and run `/sbaic:setup`.
+
+Optional: install the Claude in Chrome extension so Claude can work in Outlook web, Teams web, Workday and Zoho. Without it, everything else still works and Claude will give you steps or paste-ready tables for those systems.
+
+## What setup creates
+
+```
+<your workspace>/
+  CLAUDE.md                 short rules Claude reads every session
+  .sbaic/config.json        your answers (name, email, paths, billing rule)
+  .claude/settings.json     blocks reading recordings, asks before deletes
+  01_TEMPLATES/             pre-discovery, discovery analysis, self-review, email drafts
+  03_CLIENTS/_CLIENT_TEMPLATE/   copied for each new client
+  _transcripts_inbox/       drop Teams transcripts here (Name_YYYY-MM-DD.txt/.docx)
+  ledger/                   clients.csv, sessions.csv, hours.csv (your one source of truth)
+  outbox/                   email drafts waiting for your approval
+  reports/                  weekly hours, catch-up and gap reports
+```
+
+Setup only adds files. It never changes or deletes anything already in the folder.
+
+## Commands
+
+| When | Command | What it does |
+|---|---|---|
+| Once | `/sbaic:setup` | Asks for your name, paths and systems; builds the workspace |
+| New client | `/sbaic:new-client` | Client folder, ledger row, intake notes |
+| Before discovery | `/sbaic:pre-discovery` | Internal brief from the intake survey |
+| After meetings | `/sbaic:after-meetings` | Copies recordings from OneDrive, downloads Teams transcripts, files them |
+| Per meeting | `/sbaic:process-session` | Analysis, client brief, claim check, HTML brief, Next Steps, hours |
+| Any time | `/sbaic:catch-up` | Reads email, calendar, chats; drafts replies; sends only the numbers you approve |
+| Any time | `/sbaic:client` | Status, next-session prep, check-in draft or drift check for one client |
+| Any time | `/sbaic:log` | Log a session, email or other hours |
+| Weekly | `/sbaic:week` | Hours tables for the team sheet, Workday and Zoho |
+| Weekly | `/sbaic:check` | Finds filing and logging gaps |
+| End | `/sbaic:wrap-up` | Step 18 recap and closing email draft |
+| End | `/sbaic:final-report` | Step 19 report from the ledger, phase set to Closed |
+| Any time | `/sbaic:help` | This list plus your current status |
+
+## Client card and client agent
+
+Every client folder has a one-page `CLIENT.md` card: goals, the nine START_HERE questions answered, decisions, open homework on both sides, the next agenda, contacts and tone notes. Its ledger block (step, sessions held, hours used against the cap, last contact, next meeting, flags) is filled by `sbaic.py card`. `/sbaic:process-session` rewrites the card after every meeting.
+
+One shared `client-agent` reads only that card, the latest brief and Next Steps, never the whole folder or raw transcripts. Use it through `/sbaic:client`, or just name a client in a message: a hook points Claude at that client's card. `/sbaic:catch-up` runs it once per active client to flag drift (no contact in 14 days, near the hours cap, overdue homework, a decision contradicted later, no next meeting booked).
+
+## Safety rails (hooks)
+
+- **Source files are protected.** Claude can't edit, overwrite, move or delete anything in a meeting's `source/` folder.
+- **Dashboard backup.** Before any `*Dashboard*.html` (or the dashboard path in config) is edited, a dated `_backup_` copy is saved.
+- **Client-text lint.** After Claude writes a brief, recap, report or email draft, it is checked for em or en dashes, apologies, internal talk, hype and guarantees, and Claude fixes them.
+- **Client lookup.** When a message names a client, Claude is pointed to that client's card.
+- **Session start status.** Each session opens with inbox count, unlogged sessions, hours not in Workday, next meetings and who you're waiting on.
+- **Send and submit.** Emails and invites go out only when you name the draft numbers ("send 1 and 3"). Workday and Zoho stop before Submit. A hook can't see browser clicks, so this rule lives in the commands and skills.
+
+All hooks do nothing outside a folder with `.sbaic/config.json`.
+
+## Hours and billing
+
+Default rule (edit `billing` in `.sbaic/config.json` if your director uses different numbers):
+- Session: actual time rounded to 0.5 h, plus 0.5 prep and 0.5 post
+- No-show: booked slot plus prep
+- Email: 0.25 h
+
+The actual time comes from the transcript duration, which `file-inbox` reads automatically. `/sbaic:week` turns the ledger into rows for the team sheet, daily Workday totals and per-client Zoho totals, and tracks what has been entered.
+
+## The script
+
+`scripts/sbaic.py` does the deterministic work with Python's standard library only. You can run it yourself:
+
+```
+python scripts/sbaic.py --help
+python scripts/sbaic.py status
+python scripts/sbaic.py log-session "Client Name" --date 2026-01-15 --session S2 --actual-min 55
+```
+
+## Privacy
+
+- The plugin contains no client data. Keep it that way if you change it: no names, emails, transcripts or hours in the plugin folder.
+- Your workspace holds client data. Don't put it in a public repository or a shared drive without your director's OK.
+- Never put SSNs, health, court, banking or card data into AI tools.
+
+## Customizing
+
+- Banned phrases for client text: `lint.extra_banned_phrases` in `.sbaic/config.json`.
+- Browser click paths: `skills/browser-workflows/references/site-map.md`. Claude updates it as it learns your screens. Keep it generic.
+- Brief look: `skills/client-briefs/references/brief_template.html`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

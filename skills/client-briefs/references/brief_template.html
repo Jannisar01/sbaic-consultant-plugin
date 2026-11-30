@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{BUSINESS}} | {{SESSION}} Brief</title>
+<style>
+  :root{--navy:#0a2351;--royal:#1e6fd9;--sky:#e8f4ff;--teal:#1fb59f;--mint:#7de3cf;--azure:#2da7e8;--paper:#fafdff;--ink:#0d1b33;--muted:#5a6b85}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--sky),var(--paper) 60%);line-height:1.55}
+  header{position:sticky;top:0;z-index:10;background:rgba(10,35,81,.92);backdrop-filter:blur(8px);color:#fff}
+  .bar{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .bar strong{margin-right:auto;font-size:15px}
+  .bar a{color:#fff;text-decoration:none;font-size:13px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);transition:background .2s}
+  .bar a:hover{background:var(--teal)}
+  main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+  .hero{padding:28px;border-radius:20px;background:linear-gradient(135deg,var(--navy),var(--royal));color:#fff;margin-bottom:20px}
+  .hero h1{margin:0 0 6px;font-size:28px}
+  .hero p{margin:0;opacity:.9}
+  .card{background:rgba(255,255,255,.72);border:1px solid rgba(30,111,217,.15);border-radius:16px;padding:20px 22px;margin:16px 0;box-shadow:0 6px 24px rgba(10,35,81,.06);transition:transform .2s,box-shadow .2s;scroll-margin-top:72px}
+  .card:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(10,35,81,.1)}
+  h2{color:var(--navy);margin:0 0 10px;font-size:20px}
+  h2::before{content:"";display:inline-block;width:6px;height:18px;border-radius:3px;background:var(--teal);margin-right:10px;vertical-align:-2px}
+  details{border-top:1px solid rgba(10,35,81,.08);padding-top:10px;margin-top:10px}
+  summary{cursor:pointer;color:var(--royal);font-weight:600}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--royal);margin-left:6px}
+  ul.check{list-style:none;padding-left:0} ul.check li::before{content:"\2610  ";color:var(--teal)}
+  pre{white-space:pre-wrap;background:var(--sky);padding:12px;border-radius:10px;font-size:13px}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:32px}
+  @media (max-width:600px){.hero h1{font-size:22px}.bar strong{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <strong>SBAIC | {{BUSINESS}}</strong>
+  <a href="#summary">Summary</a><a href="#findings">Findings</a><a href="#decisions">Decisions</a>
+  <a href="#workspace">Workspace</a><a href="#prompts">Prompts</a><a href="#homework">Homework</a><a href="#next">Next Meeting</a>
+</div></header>
+<main>
+  <section class="hero">
+    <h1>{{SESSION}} Brief</h1>
+    <p>{{CLIENT}} &middot; {{BUSINESS}} &middot; {{DATE}} &middot; Prepared by {{CONSULTANT}}</p>
+  </section>
+
+  <section class="card" id="summary"><h2>Summary</h2>{{SUMMARY_HTML}}</section>
+  <section class="card" id="findings"><h2>What We Found</h2>{{FINDINGS_HTML}}</section>
+  <section class="card" id="decisions"><h2>Decisions</h2>{{DECISIONS_HTML}}</section>
+  <section class="card" id="workspace"><h2>Proposed Workspace <span class="tag">draft for validation</span></h2>
+    {{WORKSPACE_SUMMARY_HTML}}
+    <details><summary>Show the folder layout</summary><pre>{{WORKSPACE_TREE}}</pre></details>
+  </section>
+  <section class="card" id="prompts"><h2>Prompts to Try</h2>
+    <details><summary>Open the prompt pack</summary>{{PROMPTS_HTML}}</details>
+  </section>
+  <section class="card" id="homework"><h2>Your Homework</h2><ul class="check">{{HOMEWORK_LI}}</ul>
+    <h2 style="margin-top:18px">What SBAIC Will Prepare</h2><ul>{{DELIVERABLES_LI}}</ul>
+  </section>
+  <section class="card" id="next"><h2>Next Meeting</h2>{{NEXT_HTML}}
+    <details><summary>Out of scope for now</summary>{{OUT_OF_SCOPE_HTML}}</details>
+  </section>
+  <footer>Small Business AI Center &middot; AI should support your review, not replace your judgment.</footer>
+</main>
+</body>
+</html>

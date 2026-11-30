@@ -1,0 +1,14 @@
+{
+  "name": "sbaic-local",
+  "owner": {
+    "name": "SBAIC"
+  },
+  "plugins": [
+    {
+      "name": "sbaic",
+      "source": "./",
+      "description": "SBAIC consultant starter kit"
+    }
+  ],
+  "description": "Local marketplace for the SBAIC consultant starter plugin"
+}

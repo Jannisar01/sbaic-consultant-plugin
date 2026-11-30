@@ -1,0 +1,363 @@
+{
+  "title": "SBAIC Plugin Guide",
+  "source": "Claude whiteboard, exported 2026-11-30",
+  "elements": {
+    "e1": {
+      "size": "title",
+      "text": "SBAIC consultant plugin",
+      "type": "text",
+      "x": 0,
+      "y": -170
+    },
+    "e2": {
+      "size": "large",
+      "text": "Set up once, then one command for each step of an engagement",
+      "type": "text",
+      "x": 0,
+      "y": -100
+    },
+    "e3": {
+      "h": 190,
+      "text": "1. Set up (once)",
+      "type": "container",
+      "w": 1772,
+      "x": 0,
+      "y": 40
+    },
+    "e4": {
+      "h": 340,
+      "text": "2. Engagement lifecycle",
+      "type": "container",
+      "w": 1772,
+      "x": 0,
+      "y": 330
+    },
+    "e5": {
+      "h": 270,
+      "text": "3. Any time and weekly",
+      "type": "container",
+      "w": 1110,
+      "x": 0,
+      "y": 770
+    },
+    "e6": {
+      "h": 270,
+      "text": "Safety rails (always on)",
+      "type": "container",
+      "w": 622,
+      "x": 1150,
+      "y": 770
+    },
+    "e7": {
+      "color": "white",
+      "h": 142,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**Install Python 3**\nThe scripts and hooks use plain Python, no extra packages. On Windows tick \"Add python.exe to PATH\".",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 360,
+      "x": 24,
+      "y": 64
+    },
+    "e8": {
+      "color": "white",
+      "h": 142,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**Add the plugin in Claude Code**\n`/plugin marketplace add <repo>`\n`/plugin install sbaic@sbaic-local`\nRestart Claude Code if asked.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 400,
+      "x": 448,
+      "y": 64
+    },
+    "e9": {
+      "color": "blue",
+      "h": 142,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:setup**\nAsks your name, work email, director, OneDrive Recordings folder, team sheet tabs, Workday and Zoho links, and billing rule.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 400,
+      "x": 912,
+      "y": 64
+    },
+    "e10": {
+      "color": "white",
+      "h": 142,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**Your workspace is ready**\nClient template, transcript inbox, ledger (clients, sessions, hours), outbox for drafts, reports, CLAUDE.md, safety settings.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 372,
+      "x": 1376,
+      "y": 64
+    },
+    "e11": {
+      "from": "e7",
+      "fromSide": "right",
+      "to": "e8",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e12": {
+      "from": "e8",
+      "fromSide": "right",
+      "to": "e9",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e13": {
+      "from": "e9",
+      "fromSide": "right",
+      "to": "e10",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e14": {
+      "color": "blue",
+      "h": 230,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:new-client**\n*For:* starting a client (step 1.0x)\n*How:* copies the client template, adds a ledger row, summarizes the intake survey into the profile.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 240,
+      "x": 24,
+      "y": 354
+    },
+    "e15": {
+      "color": "blue",
+      "h": 230,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:pre-discovery**\n*For:* prepping discovery (step 2.03)\n*How:* internal brief from intake and public info, working hypotheses, questions, a 60-minute agenda.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 240,
+      "x": 328,
+      "y": 354
+    },
+    "e16": {
+      "color": "blue",
+      "h": 230,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:after-meetings**\n*For:* after a day of sessions\n*How:* copies recordings from OneDrive, downloads Teams transcripts in Chrome, files them and reads the meeting length.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 240,
+      "x": 632,
+      "y": 354
+    },
+    "e17": {
+      "color": "blue",
+      "h": 230,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:process-session**\n*For:* every meeting (steps 3.01 to 4.05)\n*How:* analysis, client brief, claim check, HTML brief, Next Steps, hours by the billing rule, follow-up email draft.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 240,
+      "x": 936,
+      "y": 354
+    },
+    "e18": {
+      "color": "blue",
+      "h": 230,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:wrap-up**\n*For:* the last session (step 18)\n*How:* recap of what the client now has and their next steps on their own, plus a closing email draft.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 240,
+      "x": 1240,
+      "y": 354
+    },
+    "e19": {
+      "color": "blue",
+      "h": 230,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:final-report**\n*For:* closing out (step 19)\n*How:* report built from the ledger, internal lessons kept apart, phase set to 5. Closed.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 240,
+      "x": 1508,
+      "y": 354
+    },
+    "e20": {
+      "from": "e14",
+      "fromSide": "right",
+      "to": "e15",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e21": {
+      "from": "e15",
+      "fromSide": "right",
+      "to": "e16",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e22": {
+      "from": "e16",
+      "fromSide": "right",
+      "to": "e17",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e23": {
+      "from": "e17",
+      "fromSide": "right",
+      "to": "e18",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e24": {
+      "from": "e18",
+      "fromSide": "right",
+      "to": "e19",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e25": {
+      "dash": true,
+      "from": "e17",
+      "fromSide": "bottom",
+      "label": "repeat for each session",
+      "to": "e16",
+      "toSide": "bottom",
+      "type": "arrow"
+    },
+    "e26": {
+      "color": "white",
+      "h": 220,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:catch-up**\nReads Outlook, calendar and Teams in Chrome. Notes who replied and who is waiting. Drafts emails; sends only the numbers you approve.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 200,
+      "x": 24,
+      "y": 794
+    },
+    "e27": {
+      "color": "white",
+      "h": 220,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:log**\nLogs a session, no-show, email or other hours. Session = time rounded to 0.5 h + 0.5 prep + 0.5 post. Email = 0.25 h.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 200,
+      "x": 240,
+      "y": 794
+    },
+    "e28": {
+      "color": "white",
+      "h": 220,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:week**\nHours tables for the team sheet, Workday and Zoho. Helps enter them and stops before Submit.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 200,
+      "x": 456,
+      "y": 794
+    },
+    "e29": {
+      "color": "white",
+      "h": 220,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:check**\nFinds unfiled transcripts, missing briefs, blank Next Steps, unlogged sessions and clients near the hour cap.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 200,
+      "x": 672,
+      "y": 794
+    },
+    "e30": {
+      "color": "white",
+      "h": 220,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:help**\nLists every command and shows your current status. See section 4 for /sbaic:client.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 198,
+      "x": 888,
+      "y": 794
+    },
+    "e31": {
+      "text": "- Files in a meeting's source/ folder can't be edited, moved or deleted\n- The dashboard is backed up before any edit\n- Client text is checked for dashes, apologies, internal talk and hype\n- Each session opens with inbox count, unlogged hours and next meetings\n- Nothing is sent, booked or submitted without your OK\n- No client data ships with the plugin",
+      "type": "text",
+      "wrap": 570,
+      "x": 1174,
+      "y": 800
+    },
+    "e32": {
+      "h": 230,
+      "text": "4. Client card and client agent",
+      "type": "container",
+      "w": 1772,
+      "x": 0,
+      "y": 1140
+    },
+    "e33": {
+      "color": "blue",
+      "h": 182,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**CLIENT.md card (one page per client)**\nGoals, the nine questions answered, decisions, open homework on both sides, next agenda, contacts and tone notes. A ledger block shows step, hours used against the cap, last contact and next meeting. Rewritten by /sbaic:process-session after every meeting.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 520,
+      "x": 24,
+      "y": 1164
+    },
+    "e34": {
+      "color": "blue",
+      "h": 182,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**/sbaic:client and the client-agent**\n*For:* \"where are we with this client?\", prepping the next session, a check-in draft, or a drift check.\n*How:* one shared agent reads only that client's card, latest brief and Next Steps. Name a client in any message and the card is pointed out automatically.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 520,
+      "x": 640,
+      "y": 1164
+    },
+    "e35": {
+      "color": "white",
+      "h": 182,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**Drift flags**\nNo contact in 14 days, 80% of the hours cap, homework overdue, a decision contradicted later, no next meeting booked. /sbaic:catch-up runs the agent once per active client and puts these in its report.",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 492,
+      "x": 1256,
+      "y": 1164
+    },
+    "e36": {
+      "from": "e33",
+      "fromSide": "right",
+      "label": "reads",
+      "to": "e34",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e37": {
+      "from": "e34",
+      "fromSide": "right",
+      "to": "e35",
+      "toSide": "left",
+      "type": "arrow"
+    }
+  }
+}
