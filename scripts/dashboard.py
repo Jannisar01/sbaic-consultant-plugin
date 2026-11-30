@@ -101,13 +101,14 @@ def split_row(h: dict) -> tuple[float, float, float]:
 
 
 def summary_of(sections: list[dict]) -> str:
-    """First plain paragraph of the card's 'Where things stand' (or 'Who they are') section."""
+    """First plain line of the card's 'Where things stand' (or 'Who they are') section,
+    skipping provenance notes, labels, lists and tables."""
     for want in ("where things stand", "who they are"):
         for sec in sections:
             if sec["title"].lower().startswith(want):
-                for para in re.split(r"\n\s*\n", sec["md"]):
-                    p = para.strip()
-                    if p and not p.startswith(("_", "**", "-", "|", "#")):
+                for line in sec["md"].splitlines():
+                    p = line.strip()
+                    if p and not p.startswith(("_", "**", "-", "*", "|", "#", ">")):
                         return re.sub(r"\s+", " ", p)[:600]
     return ""
 

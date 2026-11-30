@@ -56,9 +56,9 @@ section{margin-bottom:28px}
 .navbtn:hover{background:var(--sunk)}
 .legend{display:flex;gap:12px;margin-left:auto;font-size:12px;color:var(--mute);flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--rule);border-left:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.grid{display:grid;grid-template-columns:minmax(0,.6fr) repeat(5,minmax(0,1fr)) minmax(0,.6fr);border-top:1px solid var(--rule);border-left:1px solid var(--rule);border-radius:6px;overflow:hidden}
 .dow{font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--sunk)}
-.day{position:relative;min-height:106px;padding:5px 6px 6px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);cursor:pointer;display:flex;flex-direction:column;gap:3px;outline-offset:-2px}
+.day{position:relative;min-height:88px;padding:5px 6px 6px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);cursor:pointer;display:flex;flex-direction:column;gap:3px;outline-offset:-2px}
 .day:hover{background:color-mix(in srgb,var(--sunk) 60%,transparent)}
 .day.wknd{background:color-mix(in srgb,var(--sunk) 45%,transparent)}
 .day.out{background:var(--sunk)}.day.out .dn{color:var(--faint)}
@@ -71,14 +71,19 @@ section{margin-bottom:28px}
 .dbar i{display:block;height:100%}
 .chip{display:block;width:100%;text-align:left;border:0;border-radius:5px;padding:2px 6px;font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip b{font-weight:600;opacity:.85}
-.k-held{background:var(--t-eng);color:var(--on-eng)}
-.k-booked{background:var(--card);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.k-held{background:var(--accbg);color:var(--ink)}
+.k-booked{background:var(--acc);color:light-dark(#fff,#0d1530)}
 .k-confirm{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1.5px var(--amb)}
 .k-noshow{background:var(--redbg);color:var(--red);text-decoration:line-through}
 .more{font-size:11px;color:var(--mute);border:0;background:none;padding:0 6px;text-align:left}
 .dots{display:none;gap:3px;flex-wrap:wrap}
 .dots i{width:7px;height:7px;border-radius:50%}
-.dayp{padding:14px 16px;background:var(--card);max-height:780px;overflow:auto}
+.dots i.k-held{background:var(--t-adm)}.legend i.k-held{box-shadow:inset 0 0 0 1px var(--t-adm)}
+.dayp{padding:14px 16px;background:var(--card);overflow:auto;contain:size}
+.dayp .back{border:0;background:none;color:var(--acc);padding:0;font-size:12.5px;margin-bottom:6px}
+.agday{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;margin:14px 0 2px}
+.agday.now{color:var(--acc)}
+.stale{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--ambbg);color:var(--amb);margin-left:4px}
 .dayp h3{margin-bottom:2px}
 .ev{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
 .ev:first-of-type{border-top:0}
@@ -123,7 +128,7 @@ ul.q li .what{color:var(--mute);margin-left:auto;text-align:right;font-size:12.5
 .cc:hover{border-color:var(--acc);text-decoration:none;transform:translateY(-1px)}
 .cc .hd{display:flex;align-items:flex-start;gap:8px}
 .cc .nm{font-weight:600;font-size:15px;line-height:1.25}
-.cc .biz{font-size:12.5px;color:var(--mute);line-height:1.3}
+.cc .biz{font-size:12.5px;color:var(--mute);line-height:1.3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .cc .hd .tag{margin-left:auto;flex:none}
 .cc .sum{font-size:12.5px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
 .cc .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px}
@@ -176,7 +181,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--sunk)}
 .tl details summary{cursor:pointer;font-size:13px;color:var(--acc);margin-top:4px}
 .md{font-size:13.5px}
 .md h4{font-size:13.5px;margin:12px 0 4px}
-.md p{margin:0 0 8px}.md ul,.md ol{margin:0 0 8px;padding-left:20px}
+.md p{margin:0 0 8px}.md p.prov{color:var(--mute);font-size:12.5px}.md ul,.md ol{margin:0 0 8px;padding-left:20px}
 .md li.done{color:var(--mute);text-decoration:line-through}
 .md table{font-size:12.5px;margin-bottom:8px}
 .md code{font-size:12px;background:var(--sunk);padding:1px 4px;border-radius:4px}
@@ -187,8 +192,9 @@ details.sec>div{padding:0 16px 14px}
 .empty{color:var(--mute);font-size:13.5px;padding:8px 0;margin:0}
 .st-yes{color:var(--grn)}.st-saved{color:var(--amb)}.st-no{color:var(--red)}
 footer{color:var(--faint);font-size:12px;padding:8px 0 24px}
-@media (max-width:1000px){.calbox{grid-template-columns:1fr}.cal-main{border-right:0;border-bottom:1px solid var(--rule)}.dayp{max-height:none}.cols,.two{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1000px){.calbox{grid-template-columns:1fr}.cal-main{border-right:0;border-bottom:1px solid var(--rule)}.dayp{contain:none}.cols,.two{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
+  .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
   .search{flex:1 1 100%}.search input{width:100%}
   .day{min-height:52px;padding:4px 2px;align-items:center}.day .chip,.day .more,.day .dh,.dbar{display:none}.dots{display:flex;justify-content:center}
   .dn{width:22px;height:22px;font-size:12px}
@@ -222,7 +228,7 @@ const hh = n => fmt(n) + ' h';
 if (!D) app.innerHTML = '<p class="empty">No data. Run <code>sbaic dashboard</code> to build this page.</p>';
 const C = D ? D.clients : [];
 const byId = Object.fromEntries(C.map(c => [c.client_id, c]));
-const today = D ? D.today : '';
+let today = D ? D.today : '';  // replaced below by the viewer's own date
 const CAP = D ? D.cap : 20;
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DOWL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -230,6 +236,8 @@ const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','
 const MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const pd = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? new Date(+m[1], m[2]-1, +m[3]) : null; };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+// Live date: the page always works from the day you open it, not the day it was built.
+if (D) today = iso(new Date());
 const dlabel = s => { const d = pd(s); return d ? `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}` : (s || ''); };
 const dlong = s => { const d = pd(s); return d ? `${DOWL[d.getDay()]}, ${MONL[d.getMonth()]} ${d.getDate()}` : (s || ''); };
 const dayDiff = s => { const a = pd(s), b = pd(today); return a && b ? Math.round((a - b) / 864e5) : null; };
@@ -288,13 +296,21 @@ function md(src) {
       out += ord ? `<ol>${items}</ol>` : `<ul>${items}</ul>`; continue;
     }
     const para = []; while (i < L.length && L[i].trim() && !/^(#{1,6}\s|\s*\||\s*([-*+]|\d+\.)\s)/.test(L[i])) para.push(L[i++]);
-    out += `<p>${inline(para.join(' '))}</p>`;
+    const prov = /^_[^_].*_\s*$/.test(para[0]) && para.length === 1;
+    out += `<p${prov ? ' class="prov"' : ''}>${para.map((x, j) => inline(x.trim()) + (j < para.length - 1 ? (/\s{2,}$/.test(x) ? '<br>' : ' ') : '')).join('')}</p>`;
   }
   return `<div class="md">${out}</div>`;
 }
 
 /* ---------- derived data ---------- */
 const HOURS = D ? D.hours : [];
+// recompute the date-based flags against today
+for (const c of C) {
+  c.days_since = c.last_contact ? -dayDiff(c.last_contact) : null;
+  c.flags = c.flags.filter(f => f !== 'gone quiet' && f !== 'booked date passed');
+  if (c.active && c.days_since != null && c.days_since > (D.stale_days || 14)) c.flags.push('gone quiet');
+  if (c.next_meeting && c.next_meeting.slice(0, 10) < today) c.flags.push('booked date passed');
+}
 const hoursByDay = {};
 for (const h of HOURS) (hoursByDay[h.date] ||= []).push(h);
 const bookingOf = c => { const m = /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d):(\d\d))?\s*(.*)$/.exec(c.next_meeting || ''); return m ? {date: m[1], start: m[2] ? +m[2] * 60 + +m[3] : null, label: m[4] || 'Booked session'} : null; };
@@ -361,7 +377,7 @@ addEventListener('scroll', hidePop, {passive: true});
 /* ---------- calendar ---------- */
 const t0 = pd(today) || new Date();
 let calMonth = new Date(t0.getFullYear(), t0.getMonth(), 1);
-let selDay = today;
+let selDay = null;  // null shows the upcoming agenda in the side panel
 function calendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
@@ -373,7 +389,7 @@ function calendar() {
     const cls = ['day', d.getMonth() !== m ? 'out' : '', k === today ? 'today' : '', k === selDay ? 'sel' : '', d.getDay() % 6 === 0 ? 'wknd' : ''].join(' ');
     const lab = `${dlong(k)}. ${evs.length ? evs.map(e => `${(byId[e.cid] || {}).name} ${KIND[e.kind].toLowerCase()}`).join(', ') : 'No sessions'}${t.all ? '. ' + fmt(t.all) + ' hours logged' : ''}`;
     if (i % 7 === 0) cells += '<div role="row" style="display:contents">';
-    cells += `<div role="gridcell" class="${cls}" data-d="${k}" tabindex="${k === selDay ? 0 : -1}" aria-selected="${k === selDay}" aria-label="${esc(lab)}">
+    cells += `<div role="gridcell" class="${cls}" data-d="${k}" tabindex="${k === (selDay || today) ? 0 : -1}" aria-selected="${k === selDay}" aria-label="${esc(lab)}">
       <div class="top"><span class="dn">${d.getDate()}</span>${t.all ? `<span class="dh tnum">${fmt(t.all)} h</span>` : ''}</div>
       ${t.all ? `<div class="dbar" aria-hidden="true">${TT.map(([kk, , v]) => t[kk] ? `<i style="width:${Math.min(100, t[kk] / 8 * 100)}%;background:var(${v})"></i>` : '').join('')}</div>` : ''}
       ${evs.slice(0, 3).map(e => `<button class="chip k-${e.kind}" data-ev="${e.i}" tabindex="-1" aria-hidden="true">${e.start != null ? `<b>${short(e.start)}</b> ` : ''}${esc(firstName(e.cid))}</button>`).join('')}
@@ -392,14 +408,14 @@ function calendar() {
       <button class="navbtn" data-cal="-1" aria-label="Previous month">‹</button><button class="navbtn" data-cal="0">Today</button><button class="navbtn" data-cal="1" aria-label="Next month">›</button>
       <div class="legend" aria-hidden="true"><span><i class="k-held"></i>Held</span><span><i class="k-booked"></i>Booked</span><span><i class="k-confirm"></i>Confirm</span><span><i class="k-noshow"></i>No-show</span></div>
     </div>
-    <p class="small mute" style="margin:0 0 10px">${bits} · ${hh(mh.all)} logged. Hover a session for detail, pick a day for the full list. Arrow keys move between days.</p>
+    <p class="small mute" style="margin:0 0 10px">${bits} · ${hh(mh.all)} logged. Hover a session for detail. Pick a day to see it in full.</p>
     <div class="grid" role="grid" aria-labelledby="calTitle"><div role="row" style="display:contents">${DOW.map(d => `<div class="dow" role="columnheader">${d}</div>`).join('')}</div>${cells}</div>`;
 }
 function dayPanel(k) {
   const evs = evByDay[k] || [];
   const rows = (hoursByDay[k] || []).slice().sort((a, b) => ((timeIn(a.note) || {}).start ?? 1e4) - ((timeIn(b.note) || {}).start ?? 1e4));
   const t = sumT(rows);
-  return `<h3>${dlong(k)}</h3><div class="small mute" style="margin-bottom:8px">${esc(rel(k))}${t.all ? ` · ${hh(t.all)} logged` : ''}</div>
+  return `<button class="back" data-back>‹ Upcoming</button><h3>${dlong(k)}</h3><div class="small mute" style="margin-bottom:8px">${esc(rel(k))}${t.all ? ` · ${hh(t.all)} logged` : ''}</div>
     ${t.all ? stack(t) : ''}
     ${evs.length ? '' : '<p class="empty">No sessions on this day.</p>'}
     ${evs.map(e => { const c = byId[e.cid] || {}; const tt = sumT(e.hours); return `<div class="ev"><div class="t tnum">${e.start != null ? clock(e.start) : 'No time'}</div>
@@ -407,14 +423,26 @@ function dayPanel(k) {
       ${c.summary && e.kind !== 'held' ? `<div class="small" style="margin-top:4px">${esc(c.summary.slice(0, 170))}${c.summary.length > 170 ? '…' : ''}</div>` : ''}</div></div>`; }).join('')}
     ${rows.length ? `<h3 style="margin:14px 0 4px;font-size:13px">Time logged</h3><ul class="q" style="padding:0">${rows.map(h => `<li><span class="tnum" style="flex:none;width:44px">${fmt(num(h.hours))} h</span><span>${isInt(h) ? 'SBAIC internal' : link(h.client_id, h.client)}<br><span class="small mute">${esc(h.activity)}</span></span><span class="what st-${wdOf(h)}">${WD[wdOf(h)]}</span></li>`).join('')}</ul>` : ''}`;
 }
+function agenda() {
+  const up = EVENTS.filter(e => e.kind === 'booked' && dayDiff(e.date) <= 14).sort((a, b) => (a.date + String(a.start ?? 9999).padStart(4, '0')).localeCompare(b.date + String(b.start ?? 9999).padStart(4, '0')));
+  const cf = EVENTS.filter(e => e.kind === 'confirm').sort((a, b) => b.date.localeCompare(a.date));
+  const row = e => { const c = byId[e.cid] || {}; return `<div class="ev"><div class="t tnum">${e.start != null ? clock(e.start) : 'Time TBC'}</div><div><div>${link(e.cid, c.name || e.cid)}</div><div class="small mute">${esc(e.title)} · ${fmt(c.hours_used)} of ${CAP} h used</div></div></div>`; };
+  let out = `<h3>Coming up</h3><div class="small mute">Next 14 days · ${up.length} session${up.length === 1 ? '' : 's'} booked</div>`;
+  if (cf.length) out += `<div class="agday" style="color:var(--amb)">Date passed, nothing logged</div>` + cf.map(e => `<div class="ev"><div class="t tnum">${dlabel(e.date).slice(4)}</div><div><div>${link(e.cid, (byId[e.cid] || {}).name)} ${tag('Confirm', 'amb')}</div><div class="small mute">${esc(e.title)}. Log it, or rebook.</div></div></div>`).join('');
+  if (!up.length) out += '<p class="empty">Nothing booked in the next 14 days.</p>';
+  let last = '';
+  for (const e of up) { if (e.date !== last) { out += `<div class="agday ${e.date === today ? 'now' : ''}"><button class="back" data-goday="${e.date}" style="color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit">${e.date === today ? 'Today' : dayDiff(e.date) === 1 ? 'Tomorrow' : dlabel(e.date)}</button></div>`; last = e.date; } out += row(e); }
+  return out;
+}
 function bindCal(root) {
   const main = root.querySelector('.cal-main'), panel = root.querySelector('.dayp');
-  const draw = focus => { main.innerHTML = calendar(); panel.innerHTML = dayPanel(selDay); if (focus) { const el = main.querySelector(`[data-d="${selDay}"]`); el && el.focus(); } };
+  const draw = focus => { main.innerHTML = calendar(); panel.innerHTML = selDay ? dayPanel(selDay) : agenda(); if (focus) { const el = main.querySelector(`[data-d="${selDay || today}"]`); el && el.focus(); } };
+  panel.addEventListener('click', e => { if (e.target.closest('[data-back]')) { selDay = null; draw(); } const d = e.target.closest('[data-goday]'); if (d) { pick(d.dataset.goday); draw(); } });
   const pick = k => { selDay = k; const dd = pd(k); calMonth = new Date(dd.getFullYear(), dd.getMonth(), 1); };
   draw();
   main.addEventListener('click', e => {
     const b = e.target.closest('[data-cal]');
-    if (b) { const v = +b.dataset.cal; if (v === 0) pick(today); else calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + v, 1); hidePop(); draw(); return; }
+    if (b) { const v = +b.dataset.cal; if (v === 0) { pick(today); selDay = null; } else calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + v, 1); hidePop(); draw(); return; }
     const ch = e.target.closest('.chip');
     if (ch && matchMedia('(hover:hover)').matches) { location.hash = '#client-' + EVENTS[+ch.dataset.ev].cid; return; }
     const d = e.target.closest('[data-d]');
@@ -426,7 +454,7 @@ function bindCal(root) {
     const d = e.target.closest('[data-d]'); if (!d) return;
     const step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[e.key];
     if (step || ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) {
-      e.preventDefault(); const cur = pd(d.dataset.d);
+      e.preventDefault(); const cur = pd(d.dataset.d);  // move from the focused day
       if (step) cur.setDate(cur.getDate() + step);
       else if (e.key.startsWith('Page')) cur.setMonth(cur.getMonth() + (e.key === 'PageUp' ? -1 : 1));
       else cur.setDate(cur.getDate() + (e.key === 'Home' ? -cur.getDay() : 6 - cur.getDay()));
@@ -456,15 +484,15 @@ function figures() {
   const nx = soon[0];
   return `<div class="figs">
     <div class="card fig"><span class="lab">Sessions in ${mName}</span><span class="big tnum">${held}<small>held${noshow ? `, ${noshow} no-show` : ''}</small></span>
-      <span class="small">${soon.length ? `${soon.length} booked in the next 14 days. Next: ${link(nx.cid, firstName(nx.cid))} ${esc(rel(nx.date))}${nx.start != null ? ' at ' + clock(nx.start) : ''}.` : '<span class="mute">Nothing booked in the next 14 days.</span>'}</span></div>
+      <span class="small">${soon.length ? `${soon.length} booked in the next 14 days` : '<span class="mute">Nothing booked in the next 14 days</span>'}</span></div>
     <div class="card fig"><span class="lab">Billable hours in ${mName}</span><span class="big tnum">${fmt(hc.all)}<small>h</small></span>
-      ${stack(hc)}<span class="small"><span class="delta ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d)} h</span> <span class="mute">vs the first ${dom} days of ${lName} (${fmt(hl.all)} h all month)</span></span></div>
+      ${stack(hc)}<span class="small"><span class="delta ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d)} h</span> <span class="mute">vs this point in ${lName}</span></span></div>
     <div class="card fig"><span class="lab">Not yet in Workday</span><span class="big tnum" style="color:var(--red)">${fmt(wd.saved + wd.no)}<small>h</small></span>
       <div class="stack" role="img" aria-label="Workday: ${fmt(wd.yes)} entered, ${fmt(wd.saved)} saved, ${fmt(wd.no)} not entered"><i style="width:${wd.yes / wdAll * 100}%;background:var(--grn)"></i><i style="width:${wd.saved / wdAll * 100}%;background:var(--amb)"></i><i style="width:${wd.no / wdAll * 100}%;background:var(--red)"></i></div>
-      <span class="small"><span class="st-saved">${fmt(wd.saved)} saved, not submitted</span> · <span class="st-no">${fmt(wd.no)} not entered</span>${old ? ` <span class="mute">(${fmt(old)} older than a week)</span>` : ''}. <a href="#hours">Zoho is missing ${fmt(zoho)} h</a>.</span></div>
+      <span class="small"><span class="st-saved">${fmt(wd.saved)} saved</span> · <span class="st-no">${fmt(wd.no)} not entered</span> · <a href="#hours">Zoho ${fmt(zoho)} h behind</a></span></div>
     <div class="card fig"><span class="lab">Time in the room</span><span class="big tnum">${client ? Math.round(all.eng / client * 100) : 0}<small>% of client hours</small></span>
       ${stack({eng: all.eng, prep: all.prep, adm: all.adm, int: 0})}
-      <span class="small mute">${all.eng ? `${fmt(Math.round((all.prep + all.adm) / all.eng * 10) / 10)} h of prep and follow-up per meeting hour.` : ''} Plus ${hh(all.int)} of SBAIC internal time.</span></div>
+      <span class="small mute">${all.eng ? `${fmt(Math.round((all.prep + all.adm) / all.eng * 10) / 10)} h of prep and follow-up per meeting hour` : ''}</span></div>
   </div>`;
 }
 function queue() {
@@ -608,12 +636,11 @@ function clientView(cid, tab) {
   const open = fileLink(c.card_href, 'Open CLIENT.md');
   app.innerHTML = `<a class="crumb" href="#">‹ Overview</a>
     <div class="chead"><div style="flex:1 1 320px"><h1>${esc(c.name)}</h1><div class="biz">${esc(c.business)}</div>
-      <div class="tags">${tag(hs.txt, hs.cls)}${tag(c.phase + (c.step ? ' · step ' + c.step : ''))}${open}</div></div>
-      <div class="card pad" style="flex:0 1 340px">${meter(c)}${keys(['eng', 'prep', 'adm'])}</div></div>
+      <div class="tags">${tag(hs.txt, hs.cls)}${tag(c.phase + (c.step ? ' · step ' + c.step : ''))}<span class="small mute">Last contact ${c.last_contact ? esc(rel(c.last_contact)) : 'not recorded'}</span>${open}</div></div></div>
     <div class="figs">
+      <div class="card fig"><span class="lab">Hours used</span>${meter(c)}${keys(['eng', 'prep', 'adm'])}</div>
       <div class="card fig"><span class="lab">Meetings held</span><span class="big tnum">${c.sessions_held}</span><span class="small mute">${c.last_session ? 'Last on ' + dlabel(c.last_session) : 'None yet'}</span></div>
       <div class="card fig"><span class="lab">Next session</span><span class="big" style="font-size:20px">${fut ? (fut.date === today ? 'Today' : dlabel(fut.date)) : b ? 'Confirm ' + dlabel(b.date) : 'Not booked'}</span><span class="small mute">${fut ? (fut.start != null ? clock(fut.start) + ', ' : '') + esc(rel(fut.date)) : b ? 'No session logged for it' : ''}</span></div>
-      <div class="card fig"><span class="lab">Last contact</span><span class="big" style="font-size:20px">${c.last_contact ? dlabel(c.last_contact) : 'n/a'}</span><span class="small mute">${esc(rel(c.last_contact))}</span></div>
       <div class="card fig"><span class="lab">Not yet in Workday</span><span class="big tnum" style="${c.workday_backlog ? 'color:var(--red)' : ''}">${fmt(c.workday_backlog)}<small>h</small></span><span class="small mute">Zoho is missing ${fmt(c.zoho_backlog)} h</span></div>
     </div>
     <div class="ctabs" role="tablist" aria-label="Client sections">${CT.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-tab="${k}">${l}</button>`).join('')}</div>
@@ -683,13 +710,18 @@ function route() {
 if (D) {
   document.getElementById('brand').textContent = (D.org ? D.org + ' ' : '') + 'Client Desk';
   const gm = /(\d\d):(\d\d)$/.exec(D.generated);
-  document.getElementById('asof').textContent = `Data as of ${dlabel(D.generated)}${gm ? ', ' + ampm(+gm[1], +gm[2]) : ''}`;
+  const asof = document.getElementById('asof');
+  asof.textContent = `Data as of ${dlabel(D.generated)}${gm ? ', ' + ampm(+gm[1], +gm[2]) : ''}`;
+  const gd = new Date(D.generated.replace(' ', 'T')), age = (Date.now() - gd) / 36e5;
+  if (age > 12 && age < 24 * 60) asof.insertAdjacentHTML('beforeend', ` <span class="stale" title="Rerun /sbaic:dashboard to refresh">${age < 48 ? Math.round(age) + ' h old' : Math.round(age / 24) + ' days old'}</span>`);
   document.getElementById('foot').textContent = `Built from your ledger, client cards and meeting folders${D.consultant ? ' for ' + D.consultant : ''}. Rerun /sbaic:dashboard after logging to refresh.`;
   document.getElementById('clist').innerHTML = C.map(c => `<option value="${esc(c.name)}">${esc(c.business)}</option>`).join('');
   const q = document.getElementById('q');
   q.addEventListener('change', () => { const s = q.value.trim().toLowerCase(); if (!s) return; const c = C.find(x => x.name.toLowerCase() === s) || C.find(x => (x.name + ' ' + x.business).toLowerCase().includes(s)); if (c) { location.hash = '#client-' + c.client_id; q.value = ''; q.blur(); } });
   addEventListener('hashchange', route);
   route();
+  // left open past midnight: redraw for the new day
+  setInterval(() => { if (iso(new Date()) !== today) location.reload(); }, 60000);
 }
 }
 </script>
