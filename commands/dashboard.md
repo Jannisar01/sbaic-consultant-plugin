@@ -1,5 +1,5 @@
 ---
-description: Build (or refresh) your client dashboard - every client, hours vs cap, next steps, session history, Workday and Zoho backlog - as one page you open in the browser.
+description: Build (or refresh) your client dashboard - a session calendar, every client, hours vs cap, next steps, history, Workday and Zoho backlog - as one page you open in the browser.
 argument-hint: "[open] [publish]"
 ---
 

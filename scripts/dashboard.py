@@ -100,6 +100,18 @@ def split_row(h: dict) -> tuple[float, float, float]:
     return 0.0, 0.0, hrs
 
 
+def summary_of(sections: list[dict]) -> str:
+    """First plain paragraph of the card's 'Where things stand' (or 'Who they are') section."""
+    for want in ("where things stand", "who they are"):
+        for sec in sections:
+            if sec["title"].lower().startswith(want):
+                for para in re.split(r"\n\s*\n", sec["md"]):
+                    p = para.strip()
+                    if p and not p.startswith(("_", "**", "-", "|", "#")):
+                        return re.sub(r"\s+", " ", p)[:600]
+    return ""
+
+
 def card_sections(text: str) -> list[dict]:
     if S.CARD_START in text and S.CARD_END in text:
         a, rest = text.split(S.CARD_START, 1)
@@ -213,7 +225,8 @@ def collect(root: Path, links: bool = True) -> dict:
             "hours": [{**h, **dict(zip(("engagement", "prep", "admin"), map(lambda x: round(x, 2), split_row(h))))}
                       for h in my_h],
             "meetings": meetings,
-            "card": card_sections(card.read_text(encoding="utf-8", errors="ignore")) if card.is_file() else [],
+            "card": (cs := card_sections(card.read_text(encoding="utf-8", errors="ignore")) if card.is_file() else []),
+            "summary": summary_of(cs),
             "next_steps": next_steps,
         })
 
