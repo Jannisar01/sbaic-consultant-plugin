@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Client Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a consultant's control room for every engagement
+   IDEA an operations board: one steel panel of readouts, a red lamp for what needs action
+   PICTURE hours used against the per-client cap, one bar per active client, beside the run of booked sessions
+   COLOUR steel panel, white ground, black ink, alarm red for action, one quiet blue for done
+   TYPE Inter Tight 600 for titles and figures + Inter for text
+   LAYOUT laptop: title strip, figure row, cap chart 60% beside the agenda; phone: stacked in the same order */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22282d);--panel2:light-dark(#eef1f3,#1c2125);
+--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4f5961,#a3adb5);--rule:light-dark(#c3cad0,#343c43);
+--red:light-dark(#d81f14,#ff5a4f);--redbg:light-dark(#fde8e6,#3a1f1d);--blue:light-dark(#1f4fd1,#7aa2ff);
+--bluebg:light-dark(#e6ecfb,#1e2a45);--amber:light-dark(#9a6400,#f0b54a);--bar:light-dark(#0d0f11,#dfe4e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700}
+h2{font-size:20px;font-weight:600;margin-bottom:12px}
+h3{font-size:16px;font-weight:600;margin:0 0 6px}
+a{color:var(--blue)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--panel);border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-block:22px 0}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+nav{display:flex;gap:4px;flex-wrap:wrap;width:100%;margin-top:8px}
+nav a{padding:10px 14px;color:var(--ink);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current=page]{border-color:var(--ink);font-weight:600}
+.search{display:flex;gap:8px;align-items:center}
+.search input{font:16px Inter,system-ui,sans-serif;padding:9px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:min(280px,80vw)}
+main{padding-block:24px 64px}
+.lead{font-size:clamp(18px,2.2vw,22px);font-family:"Inter Tight",Inter,sans-serif;font-weight:500;margin:0 0 20px;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:28px}
+.fig{background:var(--bg);padding:14px 16px}
+.fig-n{font-size:clamp(26px,3vw,34px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig-l{color:var(--mute);font-size:13px}
+.fig.alarm .fig-n{color:var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;margin-bottom:32px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--rule);border-radius:8px;padding:16px 18px;background:var(--bg)}
+.box.tint{background:var(--panel2)}
+.cap-row{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:5px 0;cursor:pointer;border-radius:4px}
+.cap-row:hover{background:var(--panel2)}
+.cap-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:16px;background:var(--panel2);border-radius:3px}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:3px}
+.track i.hot{background:var(--red)}
+.track b{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1px dashed var(--mute)}
+.cap-v{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.legend{color:var(--mute);font-size:13px;margin-top:10px}
+.agenda{list-style:none;margin:0;padding:0}
+.agenda li{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.agenda li:first-child{border-top:0}
+.when{font-family:"Inter Tight",sans-serif;font-weight:600;font-size:15px;line-height:1.25;white-space:nowrap}
+.when small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.when.today{color:var(--red)}
+.who{font-weight:600;cursor:pointer}
+.what{color:var(--mute);font-size:14px}
+.att{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-bottom:32px}
+.att .box h3{display:flex;justify-content:space-between;gap:8px}
+.att .box h3 span{font-variant-numeric:tabular-nums}
+.att .box.on h3 span{color:var(--red)}
+.att ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.att li{margin:3px 0}
+.att .none{color:var(--mute);font-size:14px}
+.weeks{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:18px}
+.wk{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;position:relative}
+.wk i{display:block}
+.wk .t{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+.wk-l{display:flex;gap:6px;font-size:12px;color:var(--mute);margin-top:6px}
+.wk-l span{flex:1;text-align:center;white-space:nowrap;overflow:hidden}
+.k{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 12px;vertical-align:-1px}
+.s-yes{background:var(--blue)}.s-saved{background:var(--amber)}.s-no{background:var(--red)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--ink);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--rule);padding:7px 8px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--panel2)}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--rule);white-space:nowrap;margin:1px 2px 1px 0}
+.chip.red{background:var(--redbg);border-color:transparent;color:var(--red)}
+.chip.blue{background:var(--bluebg);border-color:transparent;color:var(--blue)}
+.mini{display:inline-block;width:60px;height:6px;background:var(--panel2);border-radius:3px;vertical-align:middle;margin-right:6px;position:relative}
+.mini i{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:3px}.mini i.hot{background:var(--red)}
+.group-h{margin:28px 0 10px}
+.back{display:inline-block;margin-bottom:14px;text-decoration:none;font-weight:500}
+.c-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-end;margin-bottom:18px}
+.c-meta{color:var(--mute);margin-top:6px}
+.note{background:var(--panel2);border-left:3px solid var(--ink);padding:10px 14px;margin:0 0 20px;border-radius:0 6px 6px 0}
+.note.red{border-color:var(--red)}
+.md{font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.md h1,.md h2,.md h3,.md h4{font-size:15px;margin:14px 0 4px;font-weight:600;letter-spacing:0}
+.md ul,.md ol{padding-left:20px;margin:6px 0}
+.md p{margin:6px 0}
+.md table{font-size:13px;margin:8px 0}
+.md code{font-size:13px;background:var(--panel2);padding:0 4px;border-radius:3px}
+.md li.done{color:var(--mute);text-decoration:line-through}
+.md .cb{font-family:system-ui;margin-right:4px}
+.stack-sec{display:grid;gap:14px}
+details{border:1px solid var(--rule);border-radius:8px;padding:10px 14px;background:var(--bg)}
+details+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+.timeline{list-style:none;margin:0;padding:0;border-left:2px solid var(--rule);margin-left:6px}
+.timeline li{position:relative;padding:0 0 16px 18px}
+.timeline li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.timeline li.nobrief::before{border-color:var(--red)}
+.tl-d{font-weight:600;font-variant-numeric:tabular-nums}
+.tl-s{color:var(--mute);font-size:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.filters button{font:14px Inter,sans-serif;padding:7px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;min-height:36px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{color:var(--mute);padding:20px 0}
+footer{color:var(--mute);font-size:13px;padding-bottom:32px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px}.cap-row{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4em}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Client desk</h1><div class="sub" id="sub"></div></div>
+  <div class="search"><label for="q" class="fig-l">Find a client</label><input id="q" list="qlist" autocomplete="off" placeholder="Name or business"><datalist id="qlist"></datalist></div>
+  <nav id="nav"><a href="#">Overview</a><a href="#clients">All clients</a><a href="#hours">Hours</a></nav>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap" id="foot"></footer>
+<script>
+{
+const D = /*__SBAIC_DATA__*/null;
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const fmt = n => (Math.round(n * 100) / 100).toString();
+const C = D ? D.clients : [];
+const byId = Object.fromEntries(C.map(c => [c.client_id, c]));
+const today = D ? D.today : '';
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pd = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? new Date(+m[1], m[2]-1, +m[3]) : null; };
+const dlabel = s => { const d = pd(s); return d ? `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}` : (s || ''); };
+const tlabel = s => { const m = /\d{4}-\d\d-\d\d[ T](\d\d):(\d\d)/.exec(s || ''); if (!m) return ''; let h = +m[1]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m[2]} ${ap}`; };
+const meetRest = s => (s || '').replace(/^\d{4}-\d\d-\d\d( \d\d:\d\d)?\s*/, '');
+const dayDiff = s => { const a = pd(s), b = pd(today); return a && b ? Math.round((a - b) / 864e5) : null; };
+const link = (cid, txt) => `<a href="#client-${esc(cid)}" class="who">${esc(txt)}</a>`;
+const fileLink = (href, txt) => D.links && href ? `<a href="${esc(encodeURI('../' + href))}">${esc(txt)}</a>` : esc(txt);
+const statusOf = h => h.workday === 'yes' ? 'yes' : (h.workday === 'saved' ? 'saved' : 'no');
+const statusTxt = {yes:'Entered', saved:'Saved, not submitted', no:'Not entered'};
+
+function md(src) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/(^|[\s(])_([^_]+)_(?=[\s).,]|$)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  const L = String(src || '').split(/\r?\n/); let out = '', i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = /^(#{1,6})\s+(.*)/.exec(l))) { out += `<h4>${inline(m[2])}</h4>`; i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out += '<hr>'; i++; continue; }
+    if (/^\s*\|/.test(l)) {
+      const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(x => x.trim());
+      const body = rows.filter(r => !/^\s*\|[\s|:-]+\|?\s*$/.test(r));
+      if (!body.length) continue;
+      out += '<div class="scroll"><table><thead><tr>' + cells(body[0]).map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>' +
+        body.slice(1).map(r => '<tr>' + cells(r).map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+      continue;
+    }
+    if (/^\s*([-*+]|\d+\.)\s+/.test(l)) {
+      const ord = /^\s*\d+\./.test(l); let items = '';
+      while (i < L.length && /^\s*([-*+]|\d+\.)\s+/.test(L[i])) {
+        let t = L[i].replace(/^\s*([-*+]|\d+\.)\s+/, ''); let cls = '';
+        const cb = /^\[( |x|X)\]\s*/.exec(t);
+        if (cb) { cls = cb[1] === ' ' ? '' : 'done'; t = `<span class="cb">${cb[1] === ' ' ? '☐' : '☑'}</span>` + inline(t.slice(cb[0].length)); } else t = inline(t);
+        items += `<li class="${cls}">${t}</li>`; i++;
+      }
+      out += ord ? `<ol>${items}</ol>` : `<ul>${items}</ul>`; continue;
+    }
+    const para = []; while (i < L.length && L[i].trim() && !/^(#{1,6}\s|\s*\||\s*([-*+]|\d+\.)\s)/.test(L[i])) para.push(L[i++]);
+    out += `<p>${inline(para.join(' '))}</p>`;
+  }
+  return `<div class="md">${out}</div>`;
+}
+
+const active = C.filter(c => c.active);
+const upcoming = C.filter(c => c.next_meeting && c.next_meeting.slice(0, 10) >= today)
+  .map(c => ({c, when: c.next_meeting})).sort((a, b) => a.when.localeCompare(b.when));
+const hoursAll = D ? D.hours : [];
+const sumH = rows => rows.reduce((a, h) => a + num(h.hours), 0);
+const notWD = hoursAll.filter(h => h.workday !== 'yes');
+const notZo = hoursAll.filter(h => h.zoho !== 'yes');
+const quiet = active.filter(c => c.flags.includes('gone quiet')).sort((a, b) => (b.days_since || 0) - (a.days_since || 0));
+const waiting = C.filter(c => c.waiting_on && c.waiting_on.trim());
+const nearCap = C.filter(c => c.hours_used >= D.cap * 0.8).sort((a, b) => b.hours_used - a.hours_used);
+const blankNS = active.filter(c => c.flags.includes('blank next steps'));
+const cidOfPath = p => D.folder_of[(p || '').split(/[\/ ]/)[0]];
+
+function phaseChip(c) { return `<span class="chip ${c.active ? 'blue' : ''}">${esc(c.phase || 'no phase')}${c.step ? ' · ' + esc(c.step) : ''}</span>`; }
+function flagChips(c) { return c.flags.map(f => `<span class="chip ${/cap|quiet/.test(f) ? 'red' : ''}">${esc(f)}</span>`).join(''); }
+
+function viewOverview() {
+  const in14 = upcoming.filter(u => dayDiff(u.when) <= 14);
+  const next = upcoming[0];
+  let lead = next ? `Next up: ${esc(next.c.name)}, ${dayDiff(next.when) === 0 ? 'today' : esc(dlabel(next.when))}${tlabel(next.when) ? ' at ' + tlabel(next.when) : ''}. ` : 'No sessions booked in the ledger. ';
+  lead += `${fmt(sumH(notWD))} h still to finish in Workday` + (quiet.length ? `, and ${quiet.length} active client${quiet.length > 1 ? 's have' : ' has'} gone quiet.` : '.');
+  const capRows = active.slice().sort((a, b) => b.hours_used - a.hours_used).map(c => {
+    const w = Math.min(100, c.hours_used / D.cap * 100), hot = c.hours_used >= D.cap * 0.8;
+    return `<div class="cap-row" data-go="${esc(c.client_id)}" title="${esc(c.business)}"><span class="cap-name">${esc(c.name)}</span><span class="track"><i class="${hot ? 'hot' : ''}" style="width:${w}%"></i><b style="left:80%"></b></span><span class="cap-v">${fmt(c.hours_used)} h</span></div>`;
+  }).join('');
+  const ag = upcoming.slice(0, 8).map(u => { const dd = dayDiff(u.when);
+    return `<li><span class="when ${dd === 0 ? 'today' : ''}">${dd === 0 ? 'Today' : dd === 1 ? 'Tomorrow' : esc(dlabel(u.when).slice(0, 3))}<small>${esc(dlabel(u.when).slice(4))}${tlabel(u.when) ? ' · ' + tlabel(u.when) : ''}</small></span>
+    <span>${link(u.c.client_id, u.c.name)}<div class="what">${esc(meetRest(u.when) || 'Session')} · ${esc(u.c.business)}</div></span></li>`; }).join('');
+  const att = (title, list, render, on = true) => `<div class="box ${list.length && on ? 'on' : ''}"><h3>${title}<span>${list.length}</span></h3>${list.length ? '<ul>' + list.slice(0, 8).map(render).join('') + (list.length > 8 ? `<li>and ${list.length - 8} more</li>` : '') + '</ul>' : '<div class="none">Nothing here.</div>'}</div>`;
+  const pathItem = p => { const cid = cidOfPath(p); const rest = p.split('/').slice(1).join('/') || p.split(' ').slice(1).join(' '); return `<li>${cid ? link(cid, byId[cid].name) : esc(p)} <span class="what">${esc(rest)}</span></li>`; };
+  // weekly hours
+  const wk = {}; hoursAll.forEach(h => { const d = pd(h.date); if (!d) return; const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const k = m.toISOString().slice(0, 10); (wk[k] ||= {yes: 0, saved: 0, no: 0})[statusOf(h)] += num(h.hours); });
+  const wks = Object.keys(wk).sort().slice(-12); const maxW = Math.max(1, ...wks.map(k => wk[k].yes + wk[k].saved + wk[k].no));
+  const bars = wks.map(k => { const w = wk[k], t = w.yes + w.saved + w.no;
+    return `<div class="wk" title="Week of ${esc(dlabel(k))}: ${fmt(t)} h"><span class="t">${fmt(t)}</span>${['no','saved','yes'].map(s => w[s] ? `<i class="s-${s}" style="height:${w[s] / maxW * 100}%"></i>` : '').join('')}</div>`; }).join('');
+  const lbl = wks.map(k => `<span>${esc(MON[pd(k).getMonth()] + ' ' + pd(k).getDate())}</span>`).join('');
+  return `<p class="lead">${lead}</p>
+  <div class="figs">
+    <div class="fig"><div class="fig-n">${active.length}</div><div class="fig-l">Active clients of ${C.length}</div></div>
+    <div class="fig"><div class="fig-n">${in14.length}</div><div class="fig-l">Sessions in the next 14 days</div></div>
+    <div class="fig ${notWD.length ? 'alarm' : ''}"><div class="fig-n">${fmt(sumH(notWD))} h</div><div class="fig-l">Not submitted in Workday</div></div>
+    <div class="fig ${notZo.length ? 'alarm' : ''}"><div class="fig-n">${fmt(sumH(notZo))} h</div><div class="fig-l">Not entered in Zoho</div></div>
+    <div class="fig"><div class="fig-n">${waiting.length}</div><div class="fig-l">Waiting on a reply</div></div>
+    <div class="fig ${quiet.length ? 'alarm' : ''}"><div class="fig-n">${quiet.length}</div><div class="fig-l">Gone quiet (over ${D.stale_days} days)</div></div>
+  </div>
+  <div class="two">
+    <section class="box"><h2>Hours used against the ${fmt(D.cap)} h cap</h2>${capRows || '<div class="empty">No active clients.</div>'}
+      <div class="legend">Active clients. Dashed line is 80% of the cap; red bars have reached it. Click a client to open it.</div></section>
+    <section class="box tint"><h2>Coming up</h2>${ag ? `<ul class="agenda">${ag}</ul>` : '<div class="empty">Nothing booked in the ledger.</div>'}</section>
+  </div>
+  <h2>Needs attention</h2>
+  <div class="att">
+    ${att('Gone quiet', quiet, c => `<li>${link(c.client_id, c.name)} <span class="what">${c.days_since} days</span></li>`)}
+    ${att('Waiting on a reply', waiting, c => `<li>${link(c.client_id, c.name)} <span class="what">${esc(c.waiting_on)}</span></li>`, false)}
+    ${att('Near or over the cap', nearCap, c => `<li>${link(c.client_id, c.name)} <span class="what">${fmt(c.hours_used)} of ${fmt(D.cap)} h</span></li>`)}
+    ${att('Blank next steps', blankNS, c => `<li>${link(c.client_id, c.name)}</li>`)}
+    ${att('Meetings with no brief', D.gaps.meetings_without_brief, pathItem)}
+    ${att('Filed meetings not logged', D.gaps.sessions_without_hours, pathItem)}
+    ${att('Transcripts waiting in the inbox', D.gaps.unfiled_inbox, p => `<li>${esc(p)}</li>`)}
+  </div>
+  <section class="box"><h2>Hours by week</h2>
+    <div class="weeks">${bars}</div><div class="wk-l">${lbl}</div>
+    <div class="legend">Workday status: <span class="k s-yes"></span>entered <span class="k s-saved"></span>saved, not submitted <span class="k s-no"></span>not entered. Last 12 weeks with hours.</div></section>`;
+}
+
+function clientRow(c) {
+  const w = Math.min(100, c.hours_used / D.cap * 100), hot = c.hours_used >= D.cap * 0.8;
+  return `<tr class="click" data-go="${esc(c.client_id)}"><td data-l="Client"><strong>${esc(c.name)}</strong><div class="what">${esc(c.business)}</div></td>
+  <td data-l="Phase">${phaseChip(c)}</td><td data-l="Hours" class="n"><span class="mini"><i class="${hot ? 'hot' : ''}" style="width:${w}%"></i></span>${fmt(c.hours_used)}</td>
+  <td data-l="Sessions" class="n">${c.sessions_held}</td><td data-l="Last contact" class="n">${c.last_contact ? esc(dlabel(c.last_contact)) + (c.days_since != null ? ` <span class="what">(${c.days_since}d)</span>` : '') : '—'}</td>
+  <td data-l="Next">${c.next_meeting ? esc(dlabel(c.next_meeting)) + ' ' + tlabel(c.next_meeting) : '<span class="what">not booked</span>'}</td><td data-l="Flags">${flagChips(c) || ''}</td></tr>`;
+}
+let clientFilter = 'active';
+function viewClients() {
+  const q = (document.getElementById('q').value || '').toLowerCase();
+  const list = C.filter(c => clientFilter === 'all' || (clientFilter === 'active' ? c.active : !c.active))
+    .filter(c => !q || (c.name + ' ' + c.business).toLowerCase().includes(q));
+  const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${clientFilter === k}">${t}</button>`;
+  return `<h2>All clients</h2><div class="filters">${btn('active', `Active (${active.length})`)}${btn('other', `Closed, on hold, no contact (${C.length - active.length})`)}${btn('all', `All (${C.length})`)}</div>
+  ${list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Client</th><th>Phase</th><th style="text-align:right">Hours</th><th style="text-align:right">Sessions</th><th style="text-align:right">Last contact</th><th>Next</th><th>Flags</th></tr></thead><tbody>${list.map(clientRow).join('')}</tbody></table></div>` : '<div class="empty">No clients match.</div>'}`;
+}
+
+let hourFilter = 'open';
+function viewHours() {
+  const daily = {}; notWD.forEach(h => { const k = h.date; (daily[k] ||= {h: 0, s: new Set()}); daily[k].h += num(h.hours); daily[k].s.add(statusOf(h)); });
+  const perZ = {}; notZo.forEach(h => { perZ[h.client] = (perZ[h.client] || 0) + num(h.hours); });
+  const rows = hoursAll.filter(h => hourFilter === 'all' || h.workday !== 'yes' || h.zoho !== 'yes').slice().sort((a, b) => b.date.localeCompare(a.date));
+  const btn = (k, t) => `<button data-hfilter="${k}" aria-pressed="${hourFilter === k}">${t}</button>`;
+  return `<p class="lead">${fmt(sumH(notWD))} h not yet submitted in Workday (${fmt(sumH(notWD.filter(h => h.workday === 'saved')))} h saved, ${fmt(sumH(notWD.filter(h => h.workday !== 'saved')))} h not entered) and ${fmt(sumH(notZo))} h not in Zoho.</p>
+  <div class="two">
+    <section class="box"><h2>Workday, by day</h2>${Object.keys(daily).length ? `<div class="scroll"><table><thead><tr><th>Date</th><th style="text-align:right">Hours</th><th>Status</th></tr></thead><tbody>${Object.keys(daily).sort().map(k => `<tr><td>${esc(dlabel(k))}</td><td class="n">${fmt(daily[k].h)}</td><td>${[...daily[k].s].map(s => `<span class="chip ${s === 'no' ? 'red' : ''}">${statusTxt[s]}</span>`).join('')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">All caught up.</div>'}</section>
+    <section class="box tint"><h2>Zoho, by client</h2>${Object.keys(perZ).length ? `<div class="scroll"><table><thead><tr><th>Client</th><th style="text-align:right">Hours</th></tr></thead><tbody>${Object.entries(perZ).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(v)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">All caught up.</div>'}</section>
+  </div>
+  <h2>Hours log</h2><div class="filters">${btn('open', 'Not fully entered')}${btn('all', 'Everything')}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Client</th><th>Activity</th><th style="text-align:right">Hours</th><th>Workday</th><th>Zoho</th><th>Note</th></tr></thead><tbody>
+  ${rows.map(h => `<tr><td data-l="Date" class="n">${esc(h.date)}</td><td data-l="Client">${byId[h.client_id] ? link(h.client_id, h.client) : esc(h.client)}</td><td data-l="Activity">${esc(h.activity)}</td><td data-l="Hours" class="n">${fmt(num(h.hours))}</td>
+  <td data-l="Workday"><span class="chip ${statusOf(h) === 'no' ? 'red' : statusOf(h) === 'yes' ? 'blue' : ''}">${statusTxt[statusOf(h)]}</span></td><td data-l="Zoho">${h.zoho === 'yes' ? '<span class="chip blue">Entered</span>' : '<span class="chip red">Not entered</span>'}</td><td data-l="Note" class="what">${esc(h.note)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function viewClient(c) {
+  if (!c) return '<div class="empty">That client is not in the ledger.</div><a href="#clients">All clients</a>';
+  const w = Math.min(100, c.hours_used / D.cap * 100), hot = c.hours_used >= D.cap * 0.8;
+  const ns = c.next_steps.length ? c.next_steps.map(s => `<details open><summary>${esc(s.title)}</summary>${md(s.md)}${s.href && D.links ? `<div class="what">${fileLink(s.href, 'Open file')}</div>` : ''}</details>`).join('') : '<div class="empty">No next steps written yet.</div>';
+  const sess = c.sessions.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Session</th><th style="text-align:right">Minutes</th><th style="text-align:right">Billed h</th><th>Note</th></tr></thead><tbody>${c.sessions.map(s => `<tr><td data-l="Date" class="n">${esc(s.date)}</td><td data-l="Session">${esc(s.session)}${s.no_show === 'yes' ? ' <span class="chip red">no-show</span>' : ''}</td><td data-l="Minutes" class="n">${esc(s.actual_min || s.slot_min || '')}</td><td data-l="Billed h" class="n">${esc(s.hours)}</td><td data-l="Note" class="what">${esc(s.note)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No sessions logged.</div>';
+  const meets = c.meetings.length ? `<ul class="timeline">${c.meetings.slice().reverse().map(m => `<li class="${m.briefs.length ? '' : 'nobrief'}"><div class="tl-d">${esc(m.name.replace(/^\d\d_/, '').replace(/_/g, ' '))}${m.date ? ' · ' + esc(dlabel(m.date)) : ''}</div>
+    <div class="tl-s">${m.briefs.length ? 'Brief: ' + m.briefs.map(b => fileLink(b.href, b.name)).join(', ') : 'No brief yet'}${m.has_source ? '' : ' · no source file'}${m.minutes ? ' · ' + esc(m.minutes) + ' min' : ''}</div>
+    ${m.brief_md ? `<details><summary>Read the brief</summary>${md(m.brief_md)}</details>` : ''}</li>`).join('')}</ul>` : '<div class="empty">No meeting folders yet.</div>';
+  const card = c.card.length ? c.card.map(s => `<details><summary>${esc(s.title)}</summary>${md(s.md)}</details>`).join('') : '<div class="empty">The client card is empty.</div>';
+  const hrs = c.hours.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Activity</th><th style="text-align:right">Hours</th><th>Workday</th><th>Zoho</th></tr></thead><tbody>${c.hours.map(h => `<tr><td data-l="Date" class="n">${esc(h.date)}</td><td data-l="Activity">${esc(h.activity)}</td><td data-l="Hours" class="n">${fmt(num(h.hours))}</td><td data-l="Workday"><span class="chip ${statusOf(h) === 'no' ? 'red' : statusOf(h) === 'yes' ? 'blue' : ''}">${statusTxt[statusOf(h)]}</span></td><td data-l="Zoho">${h.zoho === 'yes' ? 'Entered' : '<span class="chip red">Not entered</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No hours logged.</div>';
+  return `<a class="back" href="#clients">← All clients</a>
+  <div class="c-head"><div><h1>${esc(c.name)}</h1><div class="c-meta">${esc(c.business)}</div><div style="margin-top:8px">${phaseChip(c)}${flagChips(c)}</div></div>
+  ${c.card_href && D.links ? `<div>${fileLink(c.card_href, 'Open CLIENT.md')}</div>` : ''}</div>
+  <div class="figs">
+    <div class="fig ${hot ? 'alarm' : ''}"><div class="fig-n">${fmt(c.hours_used)} h</div><div class="fig-l">of ${fmt(D.cap)} h cap</div><div class="track" style="margin-top:8px;height:8px"><i class="${hot ? 'hot' : ''}" style="width:${w}%"></i><b style="left:80%"></b></div></div>
+    <div class="fig"><div class="fig-n">${c.sessions_held}</div><div class="fig-l">Sessions held</div></div>
+    <div class="fig ${c.flags.includes('gone quiet') ? 'alarm' : ''}"><div class="fig-n">${c.days_since != null ? c.days_since + 'd' : '—'}</div><div class="fig-l">Since last contact${c.last_contact ? ' (' + esc(dlabel(c.last_contact)) + ')' : ''}</div></div>
+    <div class="fig"><div class="fig-n" style="font-size:20px;white-space:normal">${c.next_meeting ? esc(dlabel(c.next_meeting)) + (tlabel(c.next_meeting) ? ' · ' + tlabel(c.next_meeting) : '') : 'Not booked'}</div><div class="fig-l">${c.next_meeting ? esc(meetRest(c.next_meeting) || 'Next session') : 'Next session'}</div></div>
+    <div class="fig ${c.workday_backlog ? 'alarm' : ''}"><div class="fig-n">${fmt(c.workday_backlog)} h</div><div class="fig-l">Not submitted in Workday</div></div>
+  </div>
+  ${c.waiting_on ? `<p class="note red"><strong>Waiting on:</strong> ${esc(c.waiting_on)}</p>` : ''}
+  ${c.status_note ? `<p class="note"><strong>Notes:</strong> ${esc(c.status_note)}</p>` : ''}
+  ${c.emails ? `<p class="what">Email: ${esc(c.emails.replace(/;/g, ', '))}</p>` : ''}
+  <div class="two">
+    <section><h2>Next steps</h2><div class="stack-sec">${ns}</div></section>
+    <section><h2>What happened</h2>${meets}</section>
+  </div>
+  <h2>Sessions logged</h2>${sess}
+  <h2 class="group-h">Hours</h2>${hrs}
+  <h2 class="group-h">Client card</h2>${card}`;
+}
+
+function route() {
+  const h = location.hash.replace(/^#/, '');
+  let html, cur = '';
+  if (!D) html = '<div class="empty">No data. Build this page with <code>python sbaic.py dashboard</code>.</div>';
+  else if (h.startsWith('client-')) html = viewClient(byId[h.slice(7)]);
+  else if (h === 'clients') { html = viewClients(); cur = '#clients'; }
+  else if (h === 'hours') { html = viewHours(); cur = '#hours'; }
+  else { html = viewOverview(); cur = '#'; }
+  app.innerHTML = html;
+  document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (h.startsWith('client-')) window.scrollTo(0, 0);
+}
+app.addEventListener('click', e => {
+  const f = e.target.closest('[data-filter]'); if (f) { clientFilter = f.dataset.filter; route(); return; }
+  const hf = e.target.closest('[data-hfilter]'); if (hf) { hourFilter = hf.dataset.hfilter; route(); return; }
+  if (e.target.closest('a')) return;
+  const g = e.target.closest('[data-go]'); if (g) location.hash = 'client-' + g.dataset.go;
+});
+const q = document.getElementById('q');
+q.addEventListener('input', () => {
+  const v = q.value.trim().toLowerCase(); if (!v) { if (location.hash === '#clients') route(); return; }
+  const hit = C.find(c => (c.name + ' — ' + c.business).toLowerCase() === v);
+  if (hit) { location.hash = 'client-' + hit.client_id; q.value = ''; return; }
+  if (location.hash !== '#clients') location.hash = 'clients'; else route();
+});
+if (D) {
+  document.getElementById('qlist').innerHTML = C.map(c => `<option value="${esc(c.name + ' — ' + c.business)}">`).join('');
+  document.getElementById('sub').textContent = [D.consultant, `${D.org} engagements`, `as of ${dlabel(D.today)}`].filter(Boolean).join(' · ');
+  document.getElementById('foot').textContent = `Built ${D.generated} from ledger/ and the client cards. Refresh with /sbaic:dashboard (or python sbaic.py dashboard).`;
+}
+window.addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>

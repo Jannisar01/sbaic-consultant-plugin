@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""dashboard.py: build the consultant's client dashboard from the workspace.
+
+Reads only your own workspace: ledger/*.csv, each client's CLIENT.md card,
+03_Next_Steps files and meeting folders. Writes one self-contained HTML file
+(default reports/dashboard.html) that opens in any browser, offline.
+Nothing is sent anywhere. Rerun it any time to refresh.
+
+    python sbaic.py dashboard [--out PATH] [--portable] [--open]
+
+--portable  leave out links to local files (use when you publish the page
+            somewhere private, such as a claude.ai artifact)
+--open      open the result in your default browser
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import webbrowser
+from pathlib import Path
+
+import sbaic as S
+
+TEMPLATE = S.PLUGIN_ROOT / "templates" / "dashboard" / "dashboard.html"
+PLACEHOLDER = "/*__SBAIC_DATA__*/null"
+MAX_TEXT = 9000          # per file, so the page stays light
+NEXT_STEP_FILES = [("next_meeting_agenda.md", "Next meeting agenda"),
+                   ("client_homework.md", "Client homework"),
+                   ("sbaic_deliverables.md", "What we owe them")]
+SKIP_CARD_SECTIONS = {"contacts and preferences"}
+
+
+def _num(v) -> float:
+    try:
+        return float(v or 0)
+    except ValueError:
+        return 0.0
+
+
+def _read(p: Path, limit: int = MAX_TEXT) -> str:
+    try:
+        t = p.read_text(encoding="utf-8", errors="ignore").strip()
+    except OSError:
+        return ""
+    return t if len(t) <= limit else t[:limit].rstrip() + "\n\n_(cut here, open the file for the rest)_"
+
+
+def _days_since(d: str) -> int | None:
+    try:
+        return (dt.date.today() - S.parse_date(d[:10])).days
+    except (SystemExit, ValueError):
+        return None
+
+
+def _is_blank_section(body: str) -> bool:
+    """A card section with only labels, empty table heads or '1.' left from the template."""
+    for line in body.splitlines():
+        s = line.strip()
+        if not s or re.fullmatch(r"\|?[\s|:-]*\|?", s):
+            continue
+        if s.startswith("|") and all(not c.strip() or c.strip() in ("Date", "Decision", "Who", "Item", "Since", "Due")
+                                     for c in s.strip("|").split("|")):
+            continue
+        if re.fullmatch(r"(\d+\.|[-*])\s*([^:]{0,60}:)?\s*", s):
+            continue
+        return False
+    return True
+
+
+def card_sections(text: str) -> list[dict]:
+    if S.CARD_START in text and S.CARD_END in text:
+        a, rest = text.split(S.CARD_START, 1)
+        text = a + rest.split(S.CARD_END, 1)[1]
+    parts = re.split(r"(?m)^## +(.+)$", text)
+    out = []
+    for i in range(1, len(parts), 2):
+        title, body = parts[i].strip(), parts[i + 1].strip()
+        if title.lower() in SKIP_CARD_SECTIONS or _is_blank_section(body):
+            continue
+        out.append({"title": title, "md": body[:MAX_TEXT]})
+    return out
+
+
+def meeting_info(root: Path, mdir: Path, tmpl: Path, links: bool) -> dict:
+    info = {"name": mdir.name, "date": "", "minutes": None, "has_source": False,
+            "briefs": [], "brief_md": "", "path": ""}
+    mj = mdir / "meeting.json"
+    if mj.is_file():
+        try:
+            j = json.loads(mj.read_text(encoding="utf-8"))
+            info["date"], info["minutes"] = j.get("date", ""), j.get("actual_min")
+        except ValueError:
+            pass
+    if not info["date"]:
+        m = re.search(r"(20\d\d)-(\d\d)-(\d\d)", mdir.name)
+        info["date"] = m.group(0) if m else ""
+    src = mdir / "source"
+    info["has_source"] = src.is_dir() and any(src.iterdir())
+    bdir = mdir / "brief"
+    if bdir.is_dir():
+        for f in sorted(bdir.iterdir()):
+            if f.is_file() and not S.is_template_copy(f, tmpl / "brief" / f.name):
+                info["briefs"].append({"name": f.name,
+                                       "href": f.relative_to(root).as_posix() if links else ""})
+                if f.suffix.lower() == ".md" and not info["brief_md"]:
+                    info["brief_md"] = _read(f, 5000)
+    if links:
+        info["path"] = mdir.relative_to(root).as_posix()
+    return info
+
+
+def collect(root: Path, links: bool = True) -> dict:
+    cfg = S.load_config(root)
+    cap = _num(cfg.get("hours_cap_per_client", 20)) or 20
+    stale = int(cfg.get("stale_contact_days", 14))
+    cdir = root / cfg["clients_dir"]
+    tmpl = cdir / "_CLIENT_TEMPLATE"
+    tm = tmpl / "01_Meetings" / "_NEW_MEETING_TEMPLATE"
+    clients = S.read_csv(S.ledger(root, "clients"), S.CLIENT_COLS)
+    sessions = S.read_csv(S.ledger(root, "sessions"), S.SESSION_COLS)
+    hours = S.read_csv(S.ledger(root, "hours"), S.HOURS_COLS)
+    gaps = S.gaps(root, cfg)
+
+    out = []
+    for c in clients:
+        cid = c["client_id"]
+        d = cdir / c["folder"]
+        my_s = sorted([s for s in sessions if s["client_id"] == cid], key=lambda r: r["date"], reverse=True)
+        my_h = sorted([h for h in hours if h["client_id"] == cid], key=lambda r: r["date"], reverse=True)
+        used = sum(_num(h["hours"]) for h in my_h)
+        active = not S.inactive(c["phase"])
+        days = _days_since(c["last_contact"]) if c["last_contact"] else None
+        flags = []
+        if used >= cap * 0.8:
+            flags.append("near cap" if used < cap else "over cap")
+        if active and days is not None and days > stale:
+            flags.append("gone quiet")
+        if c["waiting_on"].strip():
+            flags.append("waiting on reply")
+        if c["folder"] in gaps["blank_next_steps"]:
+            flags.append("blank next steps")
+        card = d / "CLIENT.md"
+        next_steps = []
+        for fname, label in NEXT_STEP_FILES:
+            f = d / "03_Next_Steps" / fname
+            if f.is_file() and not S.is_template_copy(f, tmpl / "03_Next_Steps" / fname):
+                next_steps.append({"title": label, "md": _read(f),
+                                   "href": f.relative_to(root).as_posix() if links else ""})
+        meetings = [meeting_info(root, m, tm, links) for m in S.meeting_dirs(d)] if d.is_dir() else []
+        out.append({
+            **{k: c[k].replace("\\$", "$") for k in ("client_id", "name", "business", "emails", "phase", "step",
+                                                        "last_contact", "next_meeting", "waiting_on", "status_note")},
+            "folder": c["folder"] if links else "",
+            "card_href": card.relative_to(root).as_posix() if links and card.is_file() else "",
+            "active": active,
+            "hours_used": round(used, 2),
+            "sessions_held": sum(1 for s in my_s if s["no_show"] != "yes"),
+            "days_since": days,
+            "workday_backlog": round(sum(_num(h["hours"]) for h in my_h if h["workday"] != "yes"), 2),
+            "zoho_backlog": round(sum(_num(h["hours"]) for h in my_h if h["zoho"] != "yes"), 2),
+            "flags": flags,
+            "sessions": my_s,
+            "hours": my_h,
+            "meetings": meetings,
+            "card": card_sections(card.read_text(encoding="utf-8", errors="ignore")) if card.is_file() else [],
+            "next_steps": next_steps,
+        })
+
+    names = {c["client_id"]: c["name"] for c in clients}
+    return {
+        "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "today": S.today(),
+        "consultant": cfg.get("consultant_name") or cfg.get("short_name") or "",
+        "org": cfg.get("org_name") or "SBAIC",
+        "cap": cap,
+        "stale_days": stale,
+        "links": links,
+        "clients": out,
+        "hours": [{**h, "client": names.get(h["client_id"], h["client_id"] or "admin")} for h in hours],
+        "gaps": {
+            "unfiled_inbox": gaps["unfiled_inbox"],
+            "meetings_without_brief": gaps["meetings_without_brief"],
+            "sessions_without_hours": gaps["sessions_without_hours"],
+            "meetings_without_source": gaps["meetings_without_source"],
+            "clients_not_in_ledger": gaps["clients_not_in_ledger"],
+        },
+        "folder_of": {c["folder"]: c["client_id"] for c in clients},
+    }
+
+
+def render(data: dict) -> str:
+    html = TEMPLATE.read_text(encoding="utf-8")
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
+    if PLACEHOLDER not in html:
+        raise SystemExit(f"Template is missing {PLACEHOLDER}")
+    return html.replace(PLACEHOLDER, blob, 1)
+
+
+def cmd_dashboard(args):
+    root = S.need_root(args)
+    data = collect(root, links=not args.portable)
+    out = Path(args.out).expanduser() if args.out else root / "reports" / "dashboard.html"
+    if not out.is_absolute():
+        out = root / out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(data), encoding="utf-8")
+    act = sum(1 for c in data["clients"] if c["active"])
+    wd = sum(_num(h["hours"]) for h in data["hours"] if h["workday"] != "yes")
+    print(f"Dashboard: {out}")
+    print(f"{len(data['clients'])} clients ({act} active), {len(data['hours'])} hour rows, "
+          f"{wd:g} h not in Workday. Generated {data['generated']}.")
+    if args.open:
+        webbrowser.open(out.resolve().as_uri())

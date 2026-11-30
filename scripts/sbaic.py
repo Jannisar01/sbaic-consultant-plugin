@@ -25,6 +25,7 @@ Commands
     update-client     update phase, step, contact dates or next meeting
     card              refresh the ledger block of a client's CLIENT.md card
     client-context    (hook) find client names in a prompt and point to their card
+    dashboard         build reports/dashboard.html: all clients, hours, next steps, history
 
 The workspace is found by walking up from the current folder to the first
 folder holding .sbaic/config.json (or by --root / the SBAIC_ROOT variable).
@@ -152,6 +153,11 @@ def append_csv(path: Path, cols, row) -> None:
 
 def ledger(root: Path, name: str) -> Path:
     return root / "ledger" / f"{name}.csv"
+
+
+def inactive(phase: str) -> bool:
+    """Closed (5.x), on hold (7x) and completed / no contact (9x) count as not active."""
+    return phase.strip()[:1] in ("5", "7", "9")
 
 
 def today() -> str:
@@ -757,12 +763,15 @@ def gaps(root: Path, cfg: dict) -> dict:
         d = cdir / c["folder"]
         if not d.is_dir():
             continue
-        closed = c["phase"].startswith("5")
+        closed = inactive(c["phase"])
         for m in meeting_dirs(d):
             src = m / "source"
             if not src.is_dir() or not any(src.iterdir()):
                 res["meetings_without_source"].append(f"{c['folder']}/{m.name}")
-            if is_template_copy(m / "brief" / "brief.md", tm / "brief" / "brief.md"):
+            bdir = m / "brief"
+            has_brief = bdir.is_dir() and any(
+                f.is_file() and not is_template_copy(f, tm / "brief" / f.name) for f in bdir.iterdir())
+            if not has_brief:
                 res["meetings_without_brief"].append(f"{c['folder']}/{m.name}")
             mj = m / "meeting.json"
             if mj.is_file():
@@ -840,7 +849,7 @@ def cmd_status(args):
     wd = sum(float(h["hours"] or 0) for h in hours if h["workday"] != "yes")
     lines = [f"SBAIC workspace: {root}",
              f"Consultant: {cfg.get('consultant_name') or '(not set: run /sbaic:setup)'}",
-             f"Clients: {len(clients)} ({sum(1 for c in clients if not c['phase'].startswith('5'))} active)",
+             f"Clients: {len(clients)} ({sum(1 for c in clients if not inactive(c['phase']))} active)",
              f"Inbox to file: {len(res['unfiled_inbox'])} | Meetings without a brief: {len(res['meetings_without_brief'])}"
              f" | Sessions not logged: {len(res['sessions_without_hours'])}",
              f"Hours not in Workday: {wd:g}",
@@ -888,7 +897,7 @@ def card_block(root: Path, cfg: dict, c: dict) -> str:
     flags = []
     if used >= cap * 0.8:
         flags.append(f"near the {cap:g} h cap")
-    if days and not c["phase"].startswith("5") and \
+    if days and not inactive(c["phase"]) and \
             (dt.date.today() - parse_date(c["last_contact"])).days > int(cfg.get("stale_contact_days", 14)):
         flags.append("no recent contact")
     lines = [CARD_START,
@@ -1023,6 +1032,10 @@ def main(argv=None):
 
     s = sub.add_parser("card"); s.add_argument("client", nargs="?"); s.add_argument("--all", action="store_true"); s.set_defaults(f=cmd_card)
     sub.add_parser("client-context").set_defaults(f=cmd_client_context)
+    s = sub.add_parser("dashboard"); s.add_argument("--out", help="output file (default reports/dashboard.html)")
+    s.add_argument("--portable", action="store_true", help="leave out links to local files")
+    s.add_argument("--open", action="store_true", help="open it in the browser")
+    s.set_defaults(f=lambda a: __import__("dashboard").cmd_dashboard(a))
 
     args = p.parse_args(argv)
     args.f(args)

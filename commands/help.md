@@ -13,6 +13,7 @@ Show this table, then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py" statu
 | Per meeting | `/sbaic:process-session` | Analysis, brief, claim check, HTML, Next Steps, hours |
 | Any time | `/sbaic:catch-up` | Reads email, calendar and chats; drafts replies; sends only what you approve |
 | Any time | `/sbaic:client` | Status, next-session prep, check-in draft or drift check for one client |
+| Any time | `/sbaic:dashboard` | Builds your client dashboard page (clients, hours, next steps, history) |
 | Any time | `/sbaic:log` | Log a session, email or other hours |
 | Weekly | `/sbaic:week` | Hours tables for the team sheet, Workday and Zoho |
 | Weekly | `/sbaic:check` | Finds filing and logging gaps |

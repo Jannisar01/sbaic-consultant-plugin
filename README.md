@@ -50,12 +50,19 @@ Setup only adds files. It never changes or deletes anything already in the folde
 | Per meeting | `/sbaic:process-session` | Analysis, client brief, claim check, HTML brief, Next Steps, hours |
 | Any time | `/sbaic:catch-up` | Reads email, calendar, chats; drafts replies; sends only the numbers you approve |
 | Any time | `/sbaic:client` | Status, next-session prep, check-in draft or drift check for one client |
+| Any time | `/sbaic:dashboard` | One page for everything: all clients, hours vs cap, next steps, session history, Workday and Zoho backlog |
 | Any time | `/sbaic:log` | Log a session, email or other hours |
 | Weekly | `/sbaic:week` | Hours tables for the team sheet, Workday and Zoho |
 | Weekly | `/sbaic:check` | Finds filing and logging gaps |
 | End | `/sbaic:wrap-up` | Step 18 recap and closing email draft |
 | End | `/sbaic:final-report` | Step 19 report from the ledger, phase set to Closed |
 | Any time | `/sbaic:help` | This list plus your current status |
+
+## Client dashboard
+
+`/sbaic:dashboard` builds `reports/dashboard.html` from your own `ledger/` and client cards: an overview (next sessions, hours used against the per-client cap, Workday and Zoho backlog, clients waiting on a reply, gone quiet or with blank next steps, meetings without a brief) and a page per client (next steps, homework, what you owe them, meeting timeline with briefs, sessions and hours). It is one offline HTML file; nothing leaves your machine. Rerun the command to refresh it. Run it yourself with `python scripts/sbaic.py dashboard --open`.
+
+![Dashboard overview built from a sample workspace with made-up clients](docs/dashboard-sample.png)
 
 ## Client card and client agent
 
