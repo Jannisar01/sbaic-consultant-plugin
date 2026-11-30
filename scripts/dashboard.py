@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 import webbrowser
 from pathlib import Path
@@ -203,6 +204,11 @@ def cmd_dashboard(args):
     out = Path(args.out).expanduser() if args.out else root / "reports" / "dashboard.html"
     if not out.is_absolute():
         out = root / out
+    try:  # links in the page are workspace-relative; prefix them from wherever the page is saved
+        rel = os.path.relpath(root.resolve(), out.parent.resolve()).replace(os.sep, "/")
+        data["link_base"] = "" if rel == "." else rel + "/"
+    except ValueError:  # different drive on Windows
+        data["link_base"] = root.resolve().as_uri() + "/"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(data), encoding="utf-8")
     act = sum(1 for c in data["clients"] if c["active"])

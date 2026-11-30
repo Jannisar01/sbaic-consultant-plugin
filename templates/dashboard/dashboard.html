@@ -149,7 +149,7 @@ const tlabel = s => { const m = /\d{4}-\d\d-\d\d[ T](\d\d):(\d\d)/.exec(s || '')
 const meetRest = s => (s || '').replace(/^\d{4}-\d\d-\d\d( \d\d:\d\d)?\s*/, '');
 const dayDiff = s => { const a = pd(s), b = pd(today); return a && b ? Math.round((a - b) / 864e5) : null; };
 const link = (cid, txt) => `<a href="#client-${esc(cid)}" class="who">${esc(txt)}</a>`;
-const fileLink = (href, txt) => D.links && href ? `<a href="${esc(encodeURI('../' + href))}">${esc(txt)}</a>` : esc(txt);
+const fileLink = (href, txt) => D.links && href ? `<a href="${esc(encodeURI((D.link_base || '') + href))}">${esc(txt)}</a>` : esc(txt);
 const statusOf = h => h.workday === 'yes' ? 'yes' : (h.workday === 'saved' ? 'saved' : 'no');
 const statusTxt = {yes:'Entered', saved:'Saved, not submitted', no:'Not entered'};
 
@@ -221,7 +221,7 @@ function viewOverview() {
   const pathItem = p => { const cid = cidOfPath(p); const rest = p.split('/').slice(1).join('/') || p.split(' ').slice(1).join(' '); return `<li>${cid ? link(cid, byId[cid].name) : esc(p)} <span class="what">${esc(rest)}</span></li>`; };
   // weekly hours
   const wk = {}; hoursAll.forEach(h => { const d = pd(h.date); if (!d) return; const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const k = m.toISOString().slice(0, 10); (wk[k] ||= {yes: 0, saved: 0, no: 0})[statusOf(h)] += num(h.hours); });
+    const k = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`; (wk[k] ||= {yes: 0, saved: 0, no: 0})[statusOf(h)] += num(h.hours); });
   const wks = Object.keys(wk).sort().slice(-12); const maxW = Math.max(1, ...wks.map(k => wk[k].yes + wk[k].saved + wk[k].no));
   const bars = wks.map(k => { const w = wk[k], t = w.yes + w.saved + w.no;
     return `<div class="wk" title="Week of ${esc(dlabel(k))}: ${fmt(t)} h"><span class="t">${fmt(t)}</span>${['no','saved','yes'].map(s => w[s] ? `<i class="s-${s}" style="height:${w[s] / maxW * 100}%"></i>` : '').join('')}</div>`; }).join('');
