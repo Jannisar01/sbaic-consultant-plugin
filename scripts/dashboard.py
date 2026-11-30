@@ -47,9 +47,21 @@ def _read(p: Path, limit: int = MAX_TEXT) -> str:
     return t if len(t) <= limit else t[:limit].rstrip() + "\n\n_(cut here, open the file for the rest)_"
 
 
+def local_now(cfg: dict) -> dt.datetime:
+    """Now in the consultant's time zone (config 'timezone'), falling back to the machine clock."""
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.datetime.now(ZoneInfo(cfg.get("timezone") or "UTC")).replace(tzinfo=None)
+    except Exception:
+        return dt.datetime.now()
+
+
+TODAY = dt.date.today()
+
+
 def _days_since(d: str) -> int | None:
     try:
-        return (dt.date.today() - S.parse_date(d[:10])).days
+        return (TODAY - S.parse_date(d[:10])).days
     except (SystemExit, ValueError):
         return None
 
@@ -67,6 +79,25 @@ def _is_blank_section(body: str) -> bool:
             continue
         return False
     return True
+
+
+def split_row(h: dict) -> tuple[float, float, float]:
+    """Engagement / prep / admin for one hours row. Uses the ledger columns when filled,
+    otherwise reads the activity text (older rows)."""
+    hrs = _num(h["hours"])
+    e, p, a = (_num(h.get("engagement")), _num(h.get("prep")), _num(h.get("admin")))
+    if any(h.get(k, "") != "" for k in ("engagement", "prep", "admin")) and abs(e + p + a - hrs) < 0.01:
+        return e, p, a
+    act = (h.get("activity") or "").lower()
+    if h["client_id"] in ("", "admin"):
+        return 0.0, 0.0, hrs
+    if act.startswith("prep") or "meeting prep" in act:
+        return 0.0, hrs, 0.0
+    if act.startswith("client meeting") or "no-show" in act:
+        return hrs, 0.0, 0.0
+    if re.search(r"\b(session|discovery|deep dive)\b", act) and hrs >= 1.5:
+        return hrs - 1.0, 0.5, 0.5
+    return 0.0, 0.0, hrs
 
 
 def card_sections(text: str) -> list[dict]:
@@ -112,7 +143,10 @@ def meeting_info(root: Path, mdir: Path, tmpl: Path, links: bool) -> dict:
 
 
 def collect(root: Path, links: bool = True) -> dict:
+    global TODAY
     cfg = S.load_config(root)
+    now = local_now(cfg)
+    TODAY = now.date()
     cap = _num(cfg.get("hours_cap_per_client", 20)) or 20
     stale = int(cfg.get("stale_contact_days", 14))
     cdir = root / cfg["clients_dir"]
@@ -142,12 +176,24 @@ def collect(root: Path, links: bool = True) -> dict:
         if c["folder"] in gaps["blank_next_steps"]:
             flags.append("blank next steps")
         card = d / "CLIENT.md"
+        last_session = next((s["date"] for s in my_s if s["no_show"] != "yes"), "")
         next_steps = []
         for fname, label in NEXT_STEP_FILES:
             f = d / "03_Next_Steps" / fname
             if f.is_file() and not S.is_template_copy(f, tmpl / "03_Next_Steps" / fname):
-                next_steps.append({"title": label, "md": _read(f),
+                upd = dt.date.fromtimestamp(f.stat().st_mtime).isoformat()
+                next_steps.append({"title": label, "md": _read(f), "updated": upd,
+                                   "stale": bool(last_session and upd < last_session),
                                    "href": f.relative_to(root).as_posix() if links else ""})
+        if next_steps and all(n["stale"] for n in next_steps):
+            flags.append("next steps out of date")
+        nm = c["next_meeting"][:10]
+        if nm and nm < TODAY.isoformat():
+            flags.append("booked date passed")
+        split = [0.0, 0.0, 0.0]
+        for h in my_h:
+            for i, v in enumerate(split_row(h)):
+                split[i] += v
         meetings = [meeting_info(root, m, tm, links) for m in S.meeting_dirs(d)] if d.is_dir() else []
         out.append({
             **{k: c[k].replace("\\$", "$") for k in ("client_id", "name", "business", "emails", "phase", "step",
@@ -156,13 +202,16 @@ def collect(root: Path, links: bool = True) -> dict:
             "card_href": card.relative_to(root).as_posix() if links and card.is_file() else "",
             "active": active,
             "hours_used": round(used, 2),
+            "engagement": round(split[0], 2), "prep": round(split[1], 2), "admin": round(split[2], 2),
+            "last_session": last_session,
             "sessions_held": sum(1 for s in my_s if s["no_show"] != "yes"),
             "days_since": days,
             "workday_backlog": round(sum(_num(h["hours"]) for h in my_h if h["workday"] != "yes"), 2),
             "zoho_backlog": round(sum(_num(h["hours"]) for h in my_h if h["zoho"] != "yes"), 2),
             "flags": flags,
             "sessions": my_s,
-            "hours": my_h,
+            "hours": [{**h, **dict(zip(("engagement", "prep", "admin"), map(lambda x: round(x, 2), split_row(h))))}
+                      for h in my_h],
             "meetings": meetings,
             "card": card_sections(card.read_text(encoding="utf-8", errors="ignore")) if card.is_file() else [],
             "next_steps": next_steps,
@@ -170,15 +219,17 @@ def collect(root: Path, links: bool = True) -> dict:
 
     names = {c["client_id"]: c["name"] for c in clients}
     return {
-        "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "today": S.today(),
+        "generated": now.strftime("%Y-%m-%d %H:%M"),
+        "today": TODAY.isoformat(),
         "consultant": cfg.get("consultant_name") or cfg.get("short_name") or "",
         "org": cfg.get("org_name") or "SBAIC",
         "cap": cap,
         "stale_days": stale,
         "links": links,
         "clients": out,
-        "hours": [{**h, "client": names.get(h["client_id"], h["client_id"] or "admin")} for h in hours],
+        "hours": [{**h, "client": names.get(h["client_id"], h["client_id"] or "admin"),
+                   **dict(zip(("engagement", "prep", "admin"), map(lambda x: round(x, 2), split_row(h))))}
+                  for h in hours],
         "gaps": {
             "unfiled_inbox": gaps["unfiled_inbox"],
             "meetings_without_brief": gaps["meetings_without_brief"],

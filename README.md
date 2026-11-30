@@ -60,7 +60,7 @@ Setup only adds files. It never changes or deletes anything already in the folde
 
 ## Client dashboard
 
-`/sbaic:dashboard` builds `reports/dashboard.html` from your own `ledger/` and client cards: an overview (next sessions, hours used against the per-client cap, Workday and Zoho backlog, clients waiting on a reply, gone quiet or with blank next steps, meetings without a brief) and a page per client (next steps, homework, what you owe them, meeting timeline with briefs, sessions and hours). It is one offline HTML file; nothing leaves your machine. Rerun the command to refresh it. Run it yourself with `python scripts/sbaic.py dashboard --open`.
+`/sbaic:dashboard` builds `reports/dashboard.html` from your own `ledger/` and client cards: an overview (next sessions, hours used against the per-client cap split into engagement, prep and admin, where all your hours went, Workday and Zoho backlog, clients waiting on a reply, gone quiet or with blank next steps, meetings without a brief, booked dates that passed, next steps older than the last session) and a page per client (next steps, homework, what you owe them, meeting timeline with briefs, sessions and hours). It is one offline HTML file; nothing leaves your machine. Rerun the command to refresh it. Run it yourself with `python scripts/sbaic.py dashboard --open`.
 
 ![Dashboard overview built from a sample workspace with made-up clients](docs/dashboard-sample.png)
 

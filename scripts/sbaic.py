@@ -51,7 +51,7 @@ CLIENT_COLS = ["client_id", "folder", "name", "business", "emails", "aliases",
                "status_note"]
 SESSION_COLS = ["date", "client_id", "session", "slot_min", "actual_min",
                 "no_show", "hours", "meeting_folder", "note"]
-HOURS_COLS = ["date", "client_id", "activity", "hours", "workday", "zoho",
+HOURS_COLS = ["date", "client_id", "activity", "hours", "engagement", "prep", "admin", "workday", "zoho",
               "team_sheet", "note"]
 
 DEFAULT_CONFIG = {
@@ -599,23 +599,27 @@ def cmd_log_session(args):
     if args.no_show:
         if not args.slot_min:
             sys.exit("--no-show needs --slot-min (the booked length).")
-        hours = round_hours(args.slot_min, cfg) + b["prep_hours"]
-        detail = f"no-show: slot {round_hours(args.slot_min, cfg)} + prep {b['prep_hours']}"
+        core = round_hours(args.slot_min, cfg)
+        hours = core + b["prep_hours"]
+        split = (core, b["prep_hours"], 0)
+        detail = f"no-show: slot {core} + prep {b['prep_hours']}"
     else:
         if not args.actual_min:
             sys.exit("Give --actual-min (from the transcript duration), or --no-show.")
         core = round_hours(args.actual_min, cfg)
         hours = core + b["prep_hours"] + b["post_hours"]
+        split = (core, b["prep_hours"], b["post_hours"])
         detail = f"session {core} + prep {b['prep_hours']} + post {b['post_hours']}"
     append_csv(ledger(root, "sessions"), SESSION_COLS, {
         "date": date, "client_id": c["client_id"], "session": args.session or "",
         "slot_min": args.slot_min or "", "actual_min": args.actual_min or "",
-        "no_show": "yes" if args.no_show else "", "hours": f"{hours:g}",
+        "no_show": "yes" if args.no_show else "", "hours": f"{split[0]:g}",
         "meeting_folder": args.meeting or "", "note": args.note or ""})
     append_csv(ledger(root, "hours"), HOURS_COLS, {
         "date": date, "client_id": c["client_id"],
         "activity": f"{args.session or 'Session'}" + (" (no-show)" if args.no_show else ""),
-        "hours": f"{hours:g}", "workday": "", "zoho": "", "team_sheet": "",
+        "hours": f"{hours:g}", "engagement": f"{split[0]:g}", "prep": f"{split[1]:g}",
+        "admin": f"{split[2]:g}", "workday": "", "zoho": "", "team_sheet": "",
         "note": detail})
     touch_contact(root, c["client_id"], date)
     refresh_card(root, c["client_id"])
@@ -637,7 +641,8 @@ def cmd_log_email(args):
     hours = cfg["billing"]["email_hours"] * args.count
     append_csv(ledger(root, "hours"), HOURS_COLS, {
         "date": date, "client_id": c["client_id"], "activity": "Email",
-        "hours": f"{hours:g}", "workday": "", "zoho": "", "team_sheet": "",
+        "hours": f"{hours:g}", "engagement": "0", "prep": "0", "admin": f"{hours:g}",
+        "workday": "", "zoho": "", "team_sheet": "",
         "note": args.note or f"{args.count} email(s)"})
     touch_contact(root, c["client_id"], date)
     print(f"{c['folder']} {date}: {hours:g} h email")
@@ -649,7 +654,9 @@ def cmd_log_hours(args):
     date = parse_date(args.date).isoformat() if args.date else today()
     append_csv(ledger(root, "hours"), HOURS_COLS, {
         "date": date, "client_id": c["client_id"], "activity": args.activity,
-        "hours": f"{args.hours:g}", "workday": "", "zoho": "", "team_sheet": "",
+        "hours": f"{args.hours:g}",
+        **{k: (f"{args.hours:g}" if k == args.kind else "0") for k in ("engagement", "prep", "admin")},
+        "workday": "", "zoho": "", "team_sheet": "",
         "note": args.note or ""})
     print(f"{c['folder']} {date}: {args.hours:g} h {args.activity}")
 
@@ -1016,7 +1023,10 @@ def main(argv=None):
     s.add_argument("--note"); s.set_defaults(f=cmd_log_email)
 
     s = sub.add_parser("log-hours"); s.add_argument("client", help="client, or 'admin' for non-client time"); s.add_argument("hours", type=float)
-    s.add_argument("activity"); s.add_argument("--date"); s.add_argument("--note"); s.set_defaults(f=cmd_log_hours)
+    s.add_argument("activity"); s.add_argument("--date"); s.add_argument("--note")
+    s.add_argument("--kind", choices=["engagement", "prep", "admin"], default="admin",
+                   help="engagement = time with the client, prep = getting ready, admin = everything else (default)")
+    s.set_defaults(f=cmd_log_hours)
 
     s = sub.add_parser("mark"); s.add_argument("system", choices=["workday", "zoho", "sheet"]); s.add_argument("--start"); s.add_argument("--end")
     s.add_argument("--client"); s.set_defaults(f=cmd_mark)
