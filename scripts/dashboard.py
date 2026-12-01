@@ -246,6 +246,31 @@ def collect(root: Path, links: bool = True) -> dict:
                                                     "confidence": r.get("confidence", ""), "source": r.get("source", "")}
                 except (KeyError, ValueError):
                     pass
+    # Teams recordings (only when recordings_dir is reachable from this machine)
+    recs = S.recordings(root, cfg, clients) if hasattr(S, "recordings") else []
+    sess_all = {}
+    for s_ in sessions:
+        sess_all.setdefault(s_["client_id"], []).append(s_)
+    for c in out:
+        mine = [r for r in recs if r["client_id"] == c["client_id"]]
+        days = {}
+        for r in mine:
+            days.setdefault(r["date"], []).append(r)
+        c["recordings"] = [{"date": d, "start": rs[0]["start"], "parts": len(rs)} for d, rs in sorted(days.items())]
+        near = lambda d: [x for x in sess_all.get(c["client_id"], []) if x["date"][:10] and abs((dt.date.fromisoformat(x["date"][:10]) - dt.date.fromisoformat(d)).days) <= 1]
+        c["unlogged_recordings"] = [x for x in c["recordings"] if not near(x["date"])]
+        for x in c["unlogged_recordings"]:  # length from the files, for the log dialog
+            mins = [S.mp4_minutes(r["path"]) for r in days[x["date"]]]
+            x["min"] = round(sum(m for m in mins if m)) or None
+        c["noshow_with_recording"] = [x["date"] for x in c["recordings"] if near(x["date"]) and all(y["no_show"] == "yes" for y in near(x["date"]))]
+        if c["unlogged_recordings"]:
+            c["flags"].append("recording not logged")
+        # the card's narrative count vs the ledger
+        m = re.search(r"Meetings to date[^:\n]*:\**\s*(\d+)", "\n".join(x.get("md", "") for x in c["card"]))
+        total = len(c["sessions"])
+        if m and int(m.group(1)) != total:
+            c["card_mismatch"] = f"Card text says {m.group(1)} meetings; the ledger has {c['sessions_held']} held" + (f" and {total - c['sessions_held']} no-show" if total > c['sessions_held'] else "")
+            c["flags"].append("card out of date")
     faces = root / ".sbaic" / "faces"
     for c in out:
         c["location"] = locs.get(c["client_id"])
@@ -274,6 +299,10 @@ def collect(root: Path, links: bool = True) -> dict:
             "clients_not_in_ledger": gaps["clients_not_in_ledger"],
         },
         "folder_of": {c["folder"]: c["client_id"] for c in clients},
+        "last_autorun": S.load_state(root).get("last_autorun", ""),
+        "recordings_found": bool(recs),
+        "runs": [{"file": f"reports/runs/{f.name}", "name": f.stem} for f in
+                 sorted((root / "reports" / "runs").glob("*.md"), reverse=True)[:12]] if (root / "reports" / "runs").is_dir() else [],
     }
 
 

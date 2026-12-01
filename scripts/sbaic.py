@@ -26,6 +26,9 @@ Commands
     card              refresh the ledger block of a client's CLIENT.md card
     client-context    (hook) find client names in a prompt and point to their card
     dashboard         build reports/dashboard.html: all clients, hours, next steps, history
+    autorun           after-meeting sweep: file recordings, stage session logs for Review, refresh the dashboard
+    schedule          turn the after-meeting auto-run on or off (every 30 min, Windows Task Scheduler)
+    claude            run a plugin workflow through Claude Code, draft only (or --window to approve each step)
 
 The workspace is found by walking up from the current folder to the first
 folder holding .sbaic/config.json (or by --root / the SBAIC_ROOT variable).
@@ -523,6 +526,361 @@ def cmd_file_inbox(args):
 TEAMS_REC = re.compile(r"^(?P<title>.+?)-(?P<d>\d{8})_(?P<t>\d{6})")
 
 
+# ------------------------------------------------------------ recordings
+def mp4_minutes(path: Path) -> float | None:
+    """Length of an .mp4 in minutes from its mvhd box, standard library only."""
+    try:
+        with path.open("rb") as fh:
+            def boxes(end):
+                while fh.tell() + 8 <= end:
+                    start = fh.tell()
+                    hdr = fh.read(8)
+                    size, kind = int.from_bytes(hdr[:4], "big"), hdr[4:8]
+                    if size == 1:
+                        size = int.from_bytes(fh.read(8), "big")
+                    elif size == 0:
+                        size = end - start
+                    if size < 8:
+                        return
+                    yield kind, start, size
+                    fh.seek(start + size)
+            end = path.stat().st_size
+            for kind, start, size in boxes(end):
+                if kind != b"moov":
+                    continue
+                fh.seek(start + 8)
+                for k2, s2, z2 in boxes(start + size):
+                    if k2 == b"mvhd":
+                        fh.seek(s2 + 8)
+                        ver = fh.read(1)[0]
+                        fh.read(3)
+                        if ver == 1:
+                            fh.read(16); scale = int.from_bytes(fh.read(4), "big"); dur = int.from_bytes(fh.read(8), "big")
+                        else:
+                            fh.read(8); scale = int.from_bytes(fh.read(4), "big"); dur = int.from_bytes(fh.read(4), "big")
+                        return round(dur / scale / 60, 1) if scale else None
+    except (OSError, IndexError):
+        return None
+    return None
+
+
+def client_keys(c: dict) -> set:
+    ks = {c["name"].lower(), c["name"].split()[0].lower() if c["name"] else ""}
+    ks |= {a.strip().lower() for a in c.get("aliases", "").split(";") if a.strip()}
+    return {k for k in ks if len(k) >= 3}
+
+
+def recording_client(clients: list[dict], title: str) -> list[dict]:
+    t = re.sub(r"\s+", " ", title).lower()
+    return [c for c in clients if any(re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", t) for k in client_keys(c))]
+
+
+def recordings(root: Path, cfg: dict, clients: list[dict], rec_dir: Path | None = None) -> list[dict]:
+    """Teams recordings matched to one client each: [{client_id, date, start, file, path}]."""
+    rec_dir = rec_dir or Path(cfg.get("recordings_dir") or "")
+    out = []
+    if not str(rec_dir) or not rec_dir.is_dir():
+        return out
+    for f in sorted(rec_dir.glob("*.mp4")):
+        m = TEAMS_REC.match(f.stem)
+        if not m:
+            continue
+        hits = recording_client(clients, m.group("title"))
+        if len(hits) != 1:
+            continue
+        when = dt.datetime.strptime(m.group("d") + m.group("t")[:4], "%Y%m%d%H%M")
+        out.append({"client_id": hits[0]["client_id"], "date": when.date().isoformat(),
+                    "start": when.strftime("%H:%M"), "file": f.name, "path": f})
+    return out
+
+
+STAGED_COLS = ["time", "action", "client_id", "summary", "status", "detail"]
+
+
+def stage_action(root: Path, action: dict) -> Path:
+    """Write one action for the Client Desk Review panel; nothing is applied here."""
+    sd = root / "ledger" / "_staged"
+    sd.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.now(dt.timezone.utc)
+    action.setdefault("id", now.strftime("%Y-%m-%dT%H-%M-%S-") + f"{now.microsecond // 1000:03d}Z_{action['client_id']}_{action['kind']}")
+    action.setdefault("created", now.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+    p = sd / f"{action['id']}.json"
+    p.write_text(json.dumps(action, indent=2), encoding="utf-8")
+    log = root / "ledger" / "actions.csv"
+    new = not log.is_file()
+    with log.open("a", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh)
+        if new:
+            w.writerow(STAGED_COLS)
+        w.writerow([action["created"], action["kind"], action["client_id"], action["summary"], "staged", action.get("source", "")])
+    return p
+
+
+def staged_keys(root: Path) -> set:
+    keys = set()
+    sd = root / "ledger" / "_staged"
+    for sub in ("", "_done", "_discarded"):
+        d = sd / sub if sub else sd
+        if d.is_dir():
+            for f in d.glob("*.json"):
+                try:
+                    k = json.loads(f.read_text(encoding="utf-8")).get("key")
+                    if k:
+                        keys.add(k)
+                except (OSError, ValueError):
+                    pass
+    return keys
+
+
+# ------------------------------------------------------------ Claude Code workflows
+HEADLESS_RULES = ("You are running headless from Client Desk with nobody watching. Draft only: never send, "
+                  "submit, book, delete or post anything, and never enter hours in Workday or Zoho. Anything that "
+                  "would send goes into outbox/ as a numbered draft. Where the workflow says to ask the consultant, "
+                  "write the question under a heading 'Ask you' at the end of your reply and carry on with what is "
+                  "safe, or stop. Never edit, move or delete anything in a source/ folder.")
+HEADLESS_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Task", "Agent", "TodoWrite",
+                  "Bash(py:*)", "Bash(python:*)", "Bash(python3:*)"]
+WORKFLOWS = {  # name: (needs client, safe to run headless)
+    "process-session": (True, True), "pre-discovery": (True, True), "client": (True, True),
+    "wrap-up": (True, True), "final-report": (True, True), "check": (False, True), "week": (False, True),
+    "after-meetings": (False, False), "catch-up": (False, False), "log": (True, True), "new-client": (False, True),
+}
+
+
+def claude_bin(cfg: dict) -> str | None:
+    c = cfg.get("claude_cmd") or "claude"
+    return shutil.which(c) or (c if Path(c).is_file() else None)
+
+
+def run_claude(root: Path, cfg: dict, prompt: str, name: str, timeout: int = 3600, echo: bool = True) -> int:
+    """Run one plugin workflow through Claude Code without a window; save the reply to reports/runs/."""
+    import subprocess
+    exe = claude_bin(cfg)
+    if not exe:
+        print("Claude Code was not found on PATH. Install it, or set claude_cmd in .sbaic/config.json.")
+        return 127
+    runs = root / "reports" / "runs"
+    runs.mkdir(parents=True, exist_ok=True)
+    out = runs / f"{dt.datetime.now():%Y-%m-%d_%H%M}_{re.sub(r'[^A-Za-z0-9_-]+', '_', name)[:60]}.md"
+    cmd = [exe, "-p", prompt, "--permission-mode", "acceptEdits", "--append-system-prompt", HEADLESS_RULES,
+           "--allowedTools", *HEADLESS_TOOLS]
+    if echo:
+        print(f"Running {prompt} with Claude Code (draft only). The reply is saved to reports/runs/{out.name}", flush=True)
+    with out.open("w", encoding="utf-8") as fh:
+        fh.write(f"# {prompt}\n\nStarted {dt.datetime.now():%Y-%m-%d %H:%M}\n\n")
+        try:
+            pr = subprocess.Popen(cmd, cwd=str(root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as e:
+            print(f"Could not start Claude Code: {e}")
+            return 127
+        try:
+            for line in pr.stdout:
+                fh.write(line); fh.flush()
+                if echo:
+                    print(line, end="", flush=True)
+            code = pr.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            pr.kill(); code = 124
+            print("Stopped: it ran longer than an hour.")
+        fh.write(f"\n\nFinished {dt.datetime.now():%Y-%m-%d %H:%M}, exit {code}\n")
+    return code
+
+
+def cmd_claude(args):
+    """Run a plugin workflow through Claude Code: headless (draft only) or in its own window."""
+    root = need_root(args)
+    cfg = load_config(root)
+    if args.workflow not in WORKFLOWS:
+        sys.exit(f"Unknown workflow {args.workflow}. Choose one of: {', '.join(WORKFLOWS)}")
+    need_client, headless_ok = WORKFLOWS[args.workflow]
+    if need_client and not args.rest:
+        sys.exit(f"/sbaic:{args.workflow} needs a client.")
+    prompt = " ".join([f"/sbaic:{args.workflow}", *args.rest]).strip()
+    if args.window or not headless_ok:
+        import subprocess
+        exe = claude_bin(cfg)
+        if not exe:
+            sys.exit("Claude Code was not found on PATH. Install it, or set claude_cmd in .sbaic/config.json.")
+        if os.name != "nt":
+            sys.exit(f"Open a terminal in {root} and run: claude \"{prompt}\"")
+        subprocess.Popen([exe, prompt], cwd=str(root), creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+        print(f"Opened Claude Code in a new window with {prompt}. Approve each step there.")
+        return
+    sys.exit(run_claude(root, cfg, prompt, f"{args.workflow}_{'_'.join(args.rest)}"))
+
+
+TASK_NAME = "SBAIC Client Desk auto-run"
+
+
+def cmd_schedule(args):
+    """Turn the after-meeting auto-run on or off (Windows Task Scheduler, every 30 minutes)."""
+    import subprocess
+    root = need_root(args)
+    cfg = load_config(root)
+    script = Path(__file__).resolve()
+    if os.name != "nt":
+        line = f'*/30 * * * * "{sys.executable}" "{script}" --root "{root}" autorun' + (" --claude" if args.claude else "")
+        if args.action == "status":
+            print("Scheduling is set up from Windows. On this system add this line with crontab -e:\n" + line)
+        else:
+            print("This system is not Windows. Add this line with crontab -e:\n" + line)
+        return
+    q = subprocess.run(["schtasks", "/Query", "/TN", TASK_NAME], capture_output=True, text=True)
+    if args.action == "status":
+        print("on" if q.returncode == 0 else "off")
+        return
+    if args.action == "off":
+        if q.returncode != 0:
+            print("Auto-run was already off.")
+            return
+        r = subprocess.run(["schtasks", "/Delete", "/F", "/TN", TASK_NAME], capture_output=True, text=True)
+        print("Auto-run is off." if r.returncode == 0 else "Could not turn it off: " + (r.stderr or r.stdout).strip())
+        return
+    pyw = Path(sys.executable).with_name("pythonw.exe")
+    exe = pyw if pyw.is_file() else Path(sys.executable)
+    tr = f'"{exe}" "{script}" --root "{root}" autorun' + (" --claude" if args.claude else "")
+    if len(tr) > 260:
+        cmdf = root / ".sbaic" / "autorun.cmd"
+        cmdf.write_text(f'@echo off\r\n{tr}\r\n', encoding="utf-8")
+        tr = f'"{cmdf}"'
+    r = subprocess.run(["schtasks", "/Create", "/F", "/SC", "MINUTE", "/MO", "30", "/TN", TASK_NAME, "/TR", tr],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("Could not schedule it: " + (r.stderr or r.stdout).strip())
+    cf = root / ".sbaic" / "config.json"
+    raw = json.loads(cf.read_text(encoding="utf-8"))
+    raw["autorun_claude"] = bool(args.claude)
+    cf.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    print(f"Auto-run is on: every 30 minutes Windows checks for meetings that ended over "
+          f"{cfg.get('autorun_delay_min', 60)} minutes ago, files the recording, stages the session log for Review "
+          "and refreshes the desk" + (", then runs /sbaic:process-session for meetings with a transcript." if args.claude else "."))
+
+
+def cmd_autorun(args):
+    """The after-meeting sweep the desk schedules: file new recordings, stage the
+    session logs for Review, file inbox transcripts, then rebuild the dashboard."""
+    root = need_root(args)
+    cfg = load_config(root)
+    tz = None
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(cfg.get("timezone") or "America/Chicago")
+    except Exception:
+        pass
+    now = dt.datetime.now(tz).replace(tzinfo=None) if tz else dt.datetime.now()
+    delay = float(cfg.get("autorun_delay_min", 60))
+    look = int(args.days or cfg.get("autorun_lookback_days", 14))
+    clients = read_csv(ledger(root, "clients"), CLIENT_COLS)
+    by_id = {c["client_id"]: c for c in clients}
+    sessions = read_csv(ledger(root, "sessions"), SESSION_COLS)
+    done = staged_keys(root)
+    lines = [f"Auto-run {now:%Y-%m-%d %H:%M}"]
+    rec_dir = Path(args.dir) if args.dir else None
+    recs = recordings(root, cfg, clients, rec_dir)
+    if not recs and not (rec_dir or Path(cfg.get("recordings_dir") or "")).is_dir():
+        lines.append("  recordings folder not found; set recordings_dir in /sbaic:setup")
+    grouped = {}
+    for r in recs:
+        grouped.setdefault((r["client_id"], r["date"]), []).append(r)
+    for (cid, date), rs in sorted(grouped.items()):
+        d = dt.date.fromisoformat(date)
+        if (now.date() - d).days > look:
+            continue
+        mins = sum(m for m in (mp4_minutes(r["path"]) for r in rs) if m)
+        start = dt.datetime.fromisoformat(f"{date}T{rs[0]['start']}")
+        if now < start + dt.timedelta(minutes=(mins or 60) + delay):
+            lines.append(f"  later: {by_id[cid]['name']} {date} (runs {delay:g} min after the meeting ends)")
+            continue
+        if any(s["client_id"] == cid and s["date"][:10] and abs((dt.date.fromisoformat(s["date"][:10]) - d).days) <= 1 for s in sessions):
+            continue
+        key = f"autorun:{cid}:{date}"
+        if key in done:
+            continue
+        c = by_id[cid]
+        for line in file_one(root, cfg, c, date, [r["path"] for r in rs], None, args.dry_run):
+            lines.append(line)
+        held = sum(1 for s in sessions if s["client_id"] == cid and s["no_show"] != "yes")
+        nm = c["next_meeting"]
+        bm = re.match(r"^(\d{4}-\d\d-\d\d)(?:[ T]\d\d:\d\d)?\s*(.*)$", nm or "")
+        booked_here = bool(bm and bm.group(1) == date)
+        lab = (bm.group(2).strip() if booked_here else "")
+        label = lab if lab and len(lab) <= 24 and "(" not in lab else ("Discovery" if held == 0 else f"S{held + 1}")
+        actual = max(5, round(mins or 0)) if mins else 60
+        cmds = [["log-session", cid, "--date", date, "--session", label, "--actual-min", str(actual)]]
+        if booked_here:
+            cmds.append(["update-client", cid, "--next-meeting", ""])
+        summary = (f"Log {label} with {c['name']} on {date} as held, {actual} min "
+                   + ("from the recording" if mins else "(recording length unknown, check it)")
+                   + (", and clear the booking" if booked_here else ""))
+        if args.dry_run:
+            lines.append(f"  would stage: {summary}")
+        else:
+            stage_action(root, {"kind": "log-held", "client_id": cid, "client": c["name"], "summary": summary,
+                                "commands": cmds, "key": key, "source": "autorun"})
+            lines.append(f"  staged: {summary}")
+    for c in clients:
+        bm = re.match(r"^(\d{4}-\d\d-\d\d)(?:[ T](\d\d):(\d\d))?", c["next_meeting"] or "")
+        if not bm:
+            continue
+        start = dt.datetime.fromisoformat(bm.group(1) + (f"T{bm.group(2)}:{bm.group(3)}" if bm.group(2) else "T09:00"))
+        if now > start + dt.timedelta(minutes=60 + delay) and (c["client_id"], bm.group(1)) not in grouped \
+                and not any(s["client_id"] == c["client_id"] and s["date"][:10] == bm.group(1) for s in sessions):
+            lines.append(f"  needs you: {c['name']} was booked {c['next_meeting']} and no recording or session was found")
+    inbox = root / cfg.get("inbox_dir", "_transcripts_inbox")
+    if not args.dry_run and inbox.is_dir() and any(p.is_file() and not p.name.startswith(".") for p in inbox.iterdir()):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            try:
+                cmd_file_inbox(argparse.Namespace(root=str(root), dry_run=False))
+            except SystemExit as e:
+                print(e)
+        lines += ["  " + x for x in buf.getvalue().splitlines() if x.strip()]
+    if not args.dry_run and (args.claude or cfg.get("autorun_claude")):
+        st = load_state(root)
+        doneset = set(st.get("autorun_processed", []))
+        cdir = root / cfg.get("clients_dir", "03_CLIENTS")
+        for c in clients:
+            md = cdir / c.get("folder", "") / "01_Meetings"
+            if not c.get("folder") or not md.is_dir():
+                continue
+            for m in sorted(md.iterdir()):
+                dm = re.search(r"(\d{4})[-_](\d\d)[-_](\d\d)", m.name)
+                if not m.is_dir() or m.name.startswith("_") or not dm:
+                    continue
+                mdate = "-".join(dm.groups())
+                if (now.date() - dt.date.fromisoformat(mdate)).days > look:
+                    continue
+                key = f"{c['client_id']}:{mdate}"
+                has_tx = any((m / "analysis").glob("transcript_clean_*")) if (m / "analysis").is_dir() else False
+                bf, tf = m / "brief" / "brief.md", md / "_NEW_MEETING_TEMPLATE" / "brief" / "brief.md"
+                has_brief = bf.is_file() and bf.stat().st_size > 0 and not (tf.is_file() and bf.read_bytes() == tf.read_bytes())
+                if has_tx and not has_brief and key not in doneset:
+                    code = run_claude(root, cfg, f"/sbaic:process-session {c['client_id']} {mdate}",
+                                      f"process-session_{c['client_id']}_{mdate}", echo=False)
+                    lines.append(f"  Claude process-session {c['name']} {mdate}: " + ("done, see reports/runs" if code == 0 else f"exit {code}, see reports/runs"))
+                    doneset.add(key)
+        st["autorun_processed"] = sorted(doneset)
+        save_state(root, st)
+    if not args.dry_run:
+        import dashboard
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            dashboard.cmd_dashboard(argparse.Namespace(root=str(root), out=None, portable=False, open=False))
+        lines.append("  dashboard refreshed")
+        st = load_state(root)
+        st["last_autorun"] = now.strftime("%Y-%m-%d %H:%M")
+        save_state(root, st)
+        (root / "reports").mkdir(exist_ok=True)
+        with (root / "reports" / "autorun.log").open("a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def cmd_pull_recordings(args):
     root = need_root(args)
     cfg = load_config(root)
@@ -596,6 +954,10 @@ def cmd_log_session(args):
     c = find_client(root, args.client)
     date = parse_date(args.date).isoformat() if args.date else today()
     b = cfg["billing"]
+    dup = [s for s in read_csv(ledger(root, "sessions"), SESSION_COLS) if s["client_id"] == c["client_id"] and s["date"][:10] == date]
+    if dup and not args.force:
+        sys.exit(f"{c['name']} already has a session logged on {date} ({dup[0]['session'] or 'Session'}). "
+                 "Nothing was logged. Add --force if this really is a second session that day.")
     if args.no_show:
         if not args.slot_min:
             sys.exit("--no-show needs --slot-min (the booked length).")
@@ -1017,7 +1379,8 @@ def main(argv=None):
 
     s = sub.add_parser("log-session"); s.add_argument("client"); s.add_argument("--date"); s.add_argument("--session", help="e.g. Discovery, S3")
     s.add_argument("--actual-min", type=float); s.add_argument("--slot-min", type=float); s.add_argument("--no-show", action="store_true")
-    s.add_argument("--meeting"); s.add_argument("--note"); s.set_defaults(f=cmd_log_session)
+    s.add_argument("--meeting"); s.add_argument("--note")
+    s.add_argument("--force", action="store_true", help="log even if a session is already logged that day"); s.set_defaults(f=cmd_log_session)
 
     s = sub.add_parser("log-email"); s.add_argument("client"); s.add_argument("--date"); s.add_argument("--count", type=int, default=1)
     s.add_argument("--note"); s.set_defaults(f=cmd_log_email)
@@ -1033,6 +1396,16 @@ def main(argv=None):
 
     s = sub.add_parser("week"); s.add_argument("--start"); s.add_argument("--end"); s.set_defaults(f=cmd_week)
     sub.add_parser("validate").set_defaults(f=cmd_validate)
+    s = sub.add_parser("autorun", help="after-meeting sweep: file recordings, stage session logs, refresh the dashboard")
+    s.add_argument("--dir", help="recordings folder (default recordings_dir)"); s.add_argument("--days", type=int, help="look back this many days (default 14)")
+    s.add_argument("--claude", action="store_true", help="also run /sbaic:process-session for filed meetings with no brief")
+    s.add_argument("--dry-run", action="store_true"); s.set_defaults(f=cmd_autorun)
+    s = sub.add_parser("claude", help="run a plugin workflow through Claude Code (draft only, or --window)")
+    s.add_argument("workflow"); s.add_argument("rest", nargs="*"); s.add_argument("--window", action="store_true")
+    s.set_defaults(f=cmd_claude)
+    s = sub.add_parser("schedule", help="turn the after-meeting auto-run on or off (Windows Task Scheduler)")
+    s.add_argument("action", choices=["on", "off", "status"]); s.add_argument("--claude", action="store_true")
+    s.set_defaults(f=cmd_schedule)
     s = sub.add_parser("status"); s.add_argument("--hook", action="store_true"); s.set_defaults(f=cmd_status)
 
     s = sub.add_parser("update-client"); s.add_argument("client")

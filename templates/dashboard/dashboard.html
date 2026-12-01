@@ -75,6 +75,7 @@ section{margin-bottom:28px}
 .k-booked{background:var(--acc);color:light-dark(#fff,#0d1530)}
 .k-confirm{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1.5px var(--amb)}
 .k-noshow{background:var(--redbg);color:var(--red);text-decoration:line-through}
+.k-rec{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1.5px var(--amb);border-style:dashed}
 .more{font-size:11px;color:var(--mute);border:0;background:none;padding:0 6px;text-align:left}
 .dots{display:none;gap:3px;flex-wrap:wrap}
 .dots i{width:7px;height:7px;border-radius:50%}
@@ -394,6 +395,19 @@ dialog .kv2 dd{margin:0;overflow-wrap:anywhere}
 .rv .btns{display:flex;gap:10px;margin-top:14px}
 .rv .err{margin-top:10px;color:var(--red);font:12px var(--mono);white-space:pre-wrap}
 @media (max-width:640px){dialog#dlg{padding:20px 16px}dialog .kv2{grid-template-columns:1fr}}
+.wfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+.wfrow .lab{font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-right:4px}
+.wfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.wfgrid h3{margin:0 0 8px}
+.wfl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wfl li{display:grid;gap:4px;justify-items:start}
+.wfgrid select{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--sunk);color:var(--ink);width:100%}
+.job pre.out{margin:10px 0 0;max-height:320px;overflow:auto;white-space:pre-wrap;font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.kv2 dd a{margin-left:6px}
+.wfgrid .kv2{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}.wfgrid .kv2 dt{color:var(--mute)}.wfgrid .kv2 dd{margin:0}
+.wfgrid .fields label{display:grid;gap:6px;font-size:12px;color:var(--mute);width:100%}
+.wfgrid .btns{display:flex;gap:10px;flex-wrap:wrap}
+
 </style>
 </head>
 <body>
@@ -455,7 +469,8 @@ const tag = (txt, cls = '') => `<span class="tag ${cls}">${esc(txt)}</span>`;
 const timeIn = s => { const m = /(\d{1,2})(?::(\d\d))?\s*(AM|PM)?\s*[-–]\s*(\d{1,2})(?::(\d\d))?\s*(AM|PM)/i.exec(s || ''); if (!m) return null;
   const to24 = (h, ap) => (+h % 12) + (ap.toUpperCase() === 'PM' ? 12 : 0);
   return {start: to24(m[1], m[3] || m[6]) * 60 + +(m[2] || 0), end: to24(m[4], m[6]) * 60 + +(m[5] || 0)}; };
-const actBtn = cid => LIVE ? `<button class="act" data-act="session" data-cid="${esc(cid)}">Log or rebook</button>` : '';
+const actBtn = (cid, r, lab) => LIVE ? `<button class="act" data-act="session" data-cid="${esc(cid)}"${r ? ` data-date="${esc(r.date)}" data-start="${esc(r.start || '')}" data-min="${esc(r.min || '')}"` : ''}>${lab || 'Log or rebook'}</button>` : '';
+const wfBtn = (wf, cid, lab, extra) => LIVE ? `<button class="dbtn" data-wf="${esc(wf)}" data-cid="${esc(cid || '')}"${extra ? ` data-args="${esc(extra)}"` : ''}>${esc(lab)}</button>` : '';
 const firstName = cid => ((byId[cid] || {}).name || cid || '').split(/[ &]/)[0];
 
 function md(src) {
@@ -518,13 +533,19 @@ for (const c of C) {
   const b = bookingOf(c);
   if (b && c.active && !c.sessions.some(s => s.date === b.date))
     EVENTS.push({date: b.date, cid: c.client_id, kind: b.date >= today ? 'booked' : 'confirm', title: b.label, start: b.start, end: null, hours: [], min: null});
+  for (const r of c.unlogged_recordings || []) {
+    const [hh_, mm_] = (r.start || '').split(':').map(Number), st = r.start ? hh_ * 60 + mm_ : null;
+    const ce = EVENTS.find(e => e.cid === c.client_id && e.kind === 'confirm' && e.date === r.date);
+    if (ce) { ce.rec = r; ce.start = ce.start ?? st; ce.min = r.min; continue; }
+    EVENTS.push({date: r.date, cid: c.client_id, kind: 'rec', title: 'Teams recording', start: st, end: st != null && r.min ? st + r.min : null, hours: [], min: r.min, rec: r});
+  }
 }
 EVENTS.forEach((e, i) => e.i = i);
 const evByDay = {};
 for (const e of EVENTS) (evByDay[e.date] ||= []).push(e);
 for (const k in evByDay) evByDay[k].sort((a, b) => (a.start ?? 1e4) - (b.start ?? 1e4));
-const KIND = {held:'Held', booked:'Booked', confirm:'Date passed, confirm', noshow:'No-show'};
-const KCLS = {held:'', booked:'acc', confirm:'amb', noshow:'red'};
+const KIND = {held:'Held', booked:'Booked', confirm:'Date passed, confirm', noshow:'No-show', rec:'Recorded, not logged'};
+const KCLS = {held:'', booked:'acc', confirm:'amb', noshow:'red', rec:'amb'};
 const confirmOf = c => EVENTS.find(e => e.cid === c.client_id && e.kind === 'confirm');
 const futureOf = c => { const b = bookingOf(c); return b && b.date >= today ? b : null; };
 
@@ -554,7 +575,8 @@ function evPop(e) {
    <div class="row mute small"><span>${dlabel(e.date)}${when ? ', ' + when : ''}</span>${e.min ? `<span>${e.min} min</span>` : ''}</div>
    ${e.hours.length ? `<div style="margin-top:8px">${stack(t)}</div><div class="small" style="margin-top:4px">Billed ${hh(t.all)}: ${TT.filter(([k]) => t[k]).map(([k]) => `${TL[k].toLowerCase()} ${fmt(t[k])}`).join(', ')}</div><div class="small">Workday: ${wd}</div>` : ''}
    ${e.kind === 'booked' ? `<div class="small mute" style="margin-top:6px">${esc(rel(e.date))}. ${fmt(c.hours_used)} of ${CAP} h used so far.</div>` : ''}
-   ${e.kind === 'confirm' ? `<div class="small" style="margin-top:6px">No session or hours are logged for this date yet.</div>` : ''}`;
+   ${e.kind === 'confirm' ? `<div class="small" style="margin-top:6px">No session or hours are logged for this date yet.${e.rec ? ` A Teams recording from ${esc(e.rec.start)} was found${e.rec.min ? ', ' + e.rec.min + ' min' : ''}.` : ''}</div>` : ''}
+   ${e.kind === 'rec' ? `<div class="small" style="margin-top:6px">A Teams recording${e.rec.min ? ' of ' + e.rec.min + ' min' : ''} exists, but no session is logged within a day of it.</div>` : ''}`;
 }
 function showPop(el, html) {
   pop.innerHTML = html; pop.classList.add('on'); pop.setAttribute('aria-hidden', 'false'); popFor = el;
@@ -595,11 +617,11 @@ function calendar() {
   const me = EVENTS.filter(e => e.date.startsWith(mk));
   const mh = sumT(HOURS.filter(h => h.date.startsWith(mk)));
   const cnt = k => me.filter(e => e.kind === k).length;
-  const bits = [`${cnt('held')} held`, cnt('booked') && `${cnt('booked')} booked`, cnt('confirm') && `${cnt('confirm')} to confirm`, cnt('noshow') && `${cnt('noshow')} no-show`].filter(Boolean).join(', ');
+  const bits = [`${cnt('held')} held`, cnt('booked') && `${cnt('booked')} booked`, cnt('confirm') && `${cnt('confirm')} to confirm`, cnt('noshow') && `${cnt('noshow')} no-show`, cnt('rec') && `${cnt('rec')} recorded, not logged`].filter(Boolean).join(', ');
   return `<div class="cal-bar">
       <h2 id="calTitle" aria-live="polite">${MONL[m]} ${y}</h2>
       <button class="navbtn" data-cal="-1" aria-label="Previous month">‹</button><button class="navbtn" data-cal="0">Today</button><button class="navbtn" data-cal="1" aria-label="Next month">›</button>
-      <div class="legend" aria-hidden="true"><span><i class="k-held"></i>Held</span><span><i class="k-booked"></i>Booked</span><span><i class="k-confirm"></i>Confirm</span><span><i class="k-noshow"></i>No-show</span></div>
+      <div class="legend" aria-hidden="true"><span><i class="k-held"></i>Held</span><span><i class="k-booked"></i>Booked</span><span><i class="k-confirm"></i>Confirm</span><span><i class="k-noshow"></i>No-show</span><span><i class="k-rec"></i>Not logged</span></div>
     </div>
     <p class="small mute" style="margin:0 0 10px">${bits} · ${hh(mh.all)} logged. Hover a session for detail. Pick a day to see it in full.</p>
     <div class="grid" role="grid" aria-labelledby="calTitle"><div role="row" style="display:contents">${DOW.map(d => `<div class="dow" role="columnheader">${d}</div>`).join('')}</div>${cells}</div>`;
@@ -613,7 +635,8 @@ function dayPanel(k) {
     ${evs.length ? '' : '<p class="empty">No sessions on this day.</p>'}
     ${evs.map(e => { const c = byId[e.cid] || {}; const tt = sumT(e.hours); return `<div class="ev"><div class="t tnum">${e.start != null ? clock(e.start) : 'No time'}</div>
       <div><div>${link(e.cid, c.name || e.cid)} ${tag(KIND[e.kind], KCLS[e.kind])}</div><div class="small mute">${esc(e.title)}${e.min ? ` · ${e.min} min` : ''}${e.hours.length ? ` · billed ${hh(tt.all)}` : ''}</div>
-      ${c.summary && e.kind !== 'held' ? `<div class="small" style="margin-top:4px">${esc(c.summary.slice(0, 170))}${c.summary.length > 170 ? '…' : ''}</div>` : ''}</div></div>`; }).join('')}
+      ${(e.kind === 'rec' || e.kind === 'confirm') ? actBtn(e.cid, e.rec ? {...e.rec, date: e.date} : null, e.kind === 'rec' ? 'Log this session' : 'Log or rebook') : ''}
+      ${c.summary && !['held', 'rec'].includes(e.kind) ? `<div class="small" style="margin-top:4px">${esc(c.summary.slice(0, 170))}${c.summary.length > 170 ? '…' : ''}</div>` : ''}</div></div>`; }).join('')}
     ${rows.length ? `<h3 style="margin:14px 0 4px;font-size:13px">Time logged</h3><ul class="q" style="padding:0">${rows.map(h => `<li><span class="tnum" style="flex:none;width:44px">${fmt(num(h.hours))} h</span><span>${isInt(h) ? 'SBAIC internal' : link(h.client_id, h.client)}<br><span class="small mute">${esc(h.activity)}</span></span><span class="what st-${wdOf(h)}">${WD[wdOf(h)]}</span></li>`).join('')}</ul>` : ''}`;
 }
 function agenda() {
@@ -621,7 +644,9 @@ function agenda() {
   const cf = EVENTS.filter(e => e.kind === 'confirm').sort((a, b) => b.date.localeCompare(a.date));
   const row = e => { const c = byId[e.cid] || {}; return `<div class="ev"><div class="t tnum">${e.start != null ? clock(e.start) : 'Time TBC'}</div><div><div>${link(e.cid, c.name || e.cid)}</div><div class="small mute">${esc(e.title)} · ${fmt(c.hours_used)} of ${CAP} h used</div></div></div>`; };
   let out = `<h3>Coming up</h3><div class="small mute">Next 14 days · ${up.length} session${up.length === 1 ? '' : 's'} booked</div>`;
-  if (cf.length) out += `<div class="agday" style="color:var(--amb)">Date passed, nothing logged</div>` + cf.map(e => `<div class="ev"><div class="t tnum">${dlabel(e.date).slice(4)}</div><div><div>${link(e.cid, (byId[e.cid] || {}).name)} ${tag('Confirm', 'amb')}</div><div class="small mute">${esc(e.title)}. Log it, or rebook.</div>${actBtn(e.cid)}</div></div>`).join('');
+  if (cf.length) out += `<div class="agday" style="color:var(--amb)">Date passed, nothing logged</div>` + cf.map(e => `<div class="ev"><div class="t tnum">${dlabel(e.date).slice(4)}</div><div><div>${link(e.cid, (byId[e.cid] || {}).name)} ${tag('Confirm', 'amb')}</div><div class="small mute">${esc(e.title)}. ${e.rec ? `Recording found from ${e.rec.start}${e.rec.min ? ', ' + e.rec.min + ' min' : ''}. Log it.` : 'Log it, or rebook.'}</div>${actBtn(e.cid, e.rec ? {...e.rec, date: e.date} : null)}</div></div>`).join('');
+  const rl = EVENTS.filter(e => e.kind === 'rec' && dayDiff(e.date) >= -30).sort((a, b) => b.date.localeCompare(a.date));
+  if (rl.length) out += `<div class="agday" style="color:var(--amb)">Recorded, not logged</div>` + rl.map(e => `<div class="ev"><div class="t tnum">${dlabel(e.date).slice(4)}</div><div><div>${link(e.cid, (byId[e.cid] || {}).name)} ${tag('Recording', 'amb')}</div><div class="small mute">${e.rec.start}${e.min ? ', ' + e.min + ' min' : ''}. No session logged for it.</div>${actBtn(e.cid, {...e.rec, date: e.date}, 'Log this session')}</div></div>`).join('');
   if (!up.length) out += '<p class="empty">Nothing booked in the next 14 days.</p>';
   let last = '';
   for (const e of up) { if (e.date !== last) { out += `<div class="agday ${e.date === today ? 'now' : ''}"><button class="back" data-goday="${e.date}" style="color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit">${e.date === today ? 'Today' : dayDiff(e.date) === 1 ? 'Tomorrow' : dlabel(e.date)}</button></div>`; last = e.date; } out += row(e); }
@@ -696,7 +721,8 @@ function queue() {
   const old = HOURS.filter(h => wdOf(h) === 'no' && dayDiff(h.date) < -7);
   const G = [
     ['Do now', 'var(--red)', [
-      ...EVENTS.filter(e => e.kind === 'confirm').map(e => it(byId[e.cid], `Booked ${dlabel(e.date)}. Log it, or rebook.`)),
+      ...EVENTS.filter(e => e.kind === 'confirm').map(e => it(byId[e.cid], `Booked ${dlabel(e.date)}. ${e.rec ? 'Recorded' + (e.min ? ', ' + e.min + ' min' : '') + '. Log it.' : 'Log it, or rebook.'}`)),
+      ...EVENTS.filter(e => e.kind === 'rec' && dayDiff(e.date) >= -30).map(e => it(byId[e.cid], `Recorded ${dlabel(e.date)}${e.min ? ', ' + e.min + ' min' : ''}, no session logged`)),
       ...act.filter(c => c.flags.includes('over cap')).map(c => it(c, `${fmt(c.hours_used)} of ${CAP} h, over the cap`)),
       ...(old.length ? [{href: '#hours', name: 'Workday', what: `${fmt(old.reduce((s, h) => s + num(h.hours), 0))} h older than a week, not entered`}] : []),
     ]],
@@ -706,6 +732,7 @@ function queue() {
       ...act.filter(c => c.waiting_on.trim()).map(c => it(c, `Open: ${c.waiting_on}`)),
       ...act.filter(c => c.flags.includes('near cap')).map(c => it(c, `${fmt(c.hours_used)} of ${CAP} h used`)),
       ...act.filter(c => c.flags.includes('next steps out of date')).map(c => it(c, `Next steps older than the ${dlabel(c.last_session)} session`)),
+      ...C.flatMap(c => (c.noshow_with_recording || []).filter(d => dayDiff(d) >= -60).map(d => it(c, `Logged as a no-show on ${dlabel(d)}, but a recording exists. Check it.`))),
     ]],
     ['Housekeeping', 'var(--faint)', [
       ...fromGap(D.gaps.sessions_without_hours, 'Meeting filed, hours not logged'),
@@ -714,6 +741,8 @@ function queue() {
       ...D.gaps.unfiled_inbox.map(p => ({name: 'Inbox', what: p})),
       ...D.gaps.clients_not_in_ledger.map(p => ({name: p, what: 'Folder not in the ledger'})),
       ...act.filter(c => c.flags.includes('blank next steps')).map(c => it(c, 'Next steps still blank')),
+      ...C.filter(c => c.card_mismatch).map(c => it(c, c.card_mismatch)),
+      ...EVENTS.filter(e => e.kind === 'rec' && dayDiff(e.date) < -30).map(e => it(byId[e.cid], `Older recording ${dlabel(e.date)}, no session logged`)),
     ]],
   ];
   return `<div class="card">${G.map(([title, col, items], i) => `<details class="grp" ${i === 0 || (i === 1 && items.length <= 8) ? 'open' : ''}>
@@ -829,10 +858,12 @@ function clientView(cid, tab) {
     ${dossier(c, hs, open)}
     <div class="figs">
       <div class="card fig"><span class="lab">Hours used</span>${meter(c)}${keys(['eng', 'prep', 'adm'])}</div>
-      <div class="card fig"><span class="lab">Meetings held</span><span class="big tnum">${c.sessions_held}</span><span class="small mute">${c.last_session ? 'Last on ' + dlabel(c.last_session) : 'None yet'}</span></div>
+      <div class="card fig"><span class="lab">Meetings held</span><span class="big tnum">${c.sessions_held}</span><span class="small mute">${c.last_session ? 'Last on ' + dlabel(c.last_session) : 'None yet'}${c.sessions.length > c.sessions_held ? ` · ${c.sessions.length - c.sessions_held} no-show` : ''}</span>${(c.unlogged_recordings || []).length ? `<span class="small" style="color:var(--amb)">${c.unlogged_recordings.length} recording${c.unlogged_recordings.length === 1 ? '' : 's'} not logged</span>${actBtn(c.client_id, c.unlogged_recordings[c.unlogged_recordings.length - 1], 'Log ' + dlabel(c.unlogged_recordings[c.unlogged_recordings.length - 1].date))}` : ''}</div>
       <div class="card fig"><span class="lab">Next session</span><span class="big" style="font-size:20px">${fut ? (fut.date === today ? 'Today' : dlabel(fut.date)) : b ? 'Confirm ' + dlabel(b.date) : 'Not booked'}</span><span class="small mute">${fut ? (fut.start != null ? clock(fut.start) + ', ' : '') + esc(rel(fut.date)) : b ? 'No session logged for it' : ''}</span>${!fut && b ? actBtn(c.client_id) : ''}</div>
       <div class="card fig"><span class="lab">Not yet in Workday</span><span class="big tnum" style="${c.workday_backlog ? 'color:var(--red)' : ''}">${fmt(c.workday_backlog)}<small>h</small></span><span class="small mute">Zoho is missing ${fmt(c.zoho_backlog)} h</span></div>
     </div>
+    ${c.card_mismatch ? `<p class="small" style="color:var(--amb);margin:0 0 12px">${esc(c.card_mismatch)}. The ledger is the record; ask Claude to update the card.</p>` : ''}
+    ${LIVE ? `<div class="wfrow" aria-label="Workflows for ${esc(c.name)}"><span class="lab">Run with Claude</span>${wfBtn('process-session', c.client_id, 'Process latest meeting')}${wfBtn('client', c.client_id, 'Prep next session', 'prep')}${wfBtn('client', c.client_id, 'Draft check-in email', 'check-in')}${wfBtn('client', c.client_id, 'Drift check', 'drift')}${c.sessions_held ? '' : wfBtn('pre-discovery', c.client_id, 'Pre-discovery brief')}${wfBtn('wrap-up', c.client_id, 'Wrap-up')}${wfBtn('final-report', c.client_id, 'Final report')}</div>` : ''}
     <div class="ctabs" role="tablist" aria-label="Client sections">${CT.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-tab="${k}">${l}</button>`).join('')}</div>
     <div role="tabpanel" aria-labelledby="tab-${tab}">${{overview: cOverview, next: cNext, history: cHistory, hours: cHours, card: cCard}[tab](c)}</div>`;
   const tl = app.querySelector('.ctabs');
@@ -959,6 +990,7 @@ function route() {
   else if (h === 'clients') { clientsView(); v = 'clients'; }
   else if (h === 'hours') { hoursView(); v = 'hours'; }
   else if (h === 'review') { DESK.reviewView(app); v = 'review'; }
+  else if (h === 'run') { DESK.runView(app); v = 'run'; }
   else overview();
   document.querySelectorAll('nav.tabs a').forEach(a => a.dataset.v === v && !h.startsWith('client-') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (key !== lastView) scrollTo(0, 0);
@@ -978,7 +1010,9 @@ if (D) {
   document.getElementById('clist').innerHTML = C.map(c => `<option value="${esc(c.name)}">${esc(c.business)}</option>`).join('');
   const q = document.getElementById('q');
   q.addEventListener('change', () => { const s = q.value.trim().toLowerCase(); if (!s) return; const c = C.find(x => x.name.toLowerCase() === s) || C.find(x => (x.name + ' ' + x.business).toLowerCase().includes(s)); if (c) { location.hash = '#client-' + c.client_id; q.value = ''; q.blur(); } });
-  DESK.bind({C, byId, EVENTS, bookingOf, esc, dlabel, route, LIVE});
+  DESK.bind({C, byId, EVENTS, bookingOf, esc, dlabel, route, LIVE, D, today});
+  if (LIVE) document.querySelector('nav.tabs').insertAdjacentHTML('beforeend', '<a href="#run" data-v="run">Workflows</a>');
+  if (D.last_autorun) asof.insertAdjacentHTML('beforeend', ` <span class="small" title="The after-meeting sweep">· auto-run ${esc(dlabel(D.last_autorun.slice(0, 10)))} ${esc(D.last_autorun.slice(11))}</span>`);
   if (LIVE) document.getElementById('foot').textContent = `Live from ${D.root || 'your SBAIC folder'}. Changes you stage wait in Review until you apply them.`;
   addEventListener('hashchange', route);
   route();
@@ -995,10 +1029,10 @@ const DESK = (() => {
   const ls = {get: (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const P = (...a) => a.join('/').replace(/\\/g, '/').replace(/\/+/g, '/');
-  const run = (cmd, args, cwd) => new Promise(res => {
+  const run = (cmd, args, cwd, onData) => new Promise(res => {
     let out = '', err = '', done = false; const fin = r => { if (!done) { done = true; res(r); } };
     let p; try { p = desk.childProcess.spawn(cmd, args, cwd ? {cwd} : {}); } catch (e) { return fin({code: -1, out, err: String(e && e.message || e)}); }
-    p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
+    p.stdout.on('data', d => { out += d; onData && onData(String(d)); }); p.stderr.on('data', d => { err += d; onData && onData(String(d)); });
     p.on('error', e => fin({code: -1, out, err: String(e && e.message || e)}));
     p.on('exit', code => setTimeout(() => fin({code, out, err}), 50));
   });
@@ -1008,7 +1042,7 @@ const DESK = (() => {
     for (const [cmd, pre] of cands) { const r = await run(cmd, [...pre, '--version']); if (r.code === 0 && /Python 3/.test(r.out + r.err)) { ls.set('sbaic.py', JSON.stringify([cmd, pre])); return {cmd, pre}; } }
     return null;
   }
-  const sbaic = args => run(py.cmd, [...py.pre, script, '--root', root, ...args], root);
+  const sbaic = (args, onData) => run(py.cmd, [...py.pre, script, '--root', root, ...args], root, onData);
   const csv = v => /[",\n]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
   async function log(a, status, detail) {
     const f = P(root, 'ledger', 'actions.csv');
@@ -1081,9 +1115,10 @@ const DESK = (() => {
 
   /* ----- session dialog ----- */
   const dlg = () => document.getElementById('dlg');
-  function openSession(cid) {
+  function openSession(cid, rec) {
     const c = ctx.byId[cid]; if (!c) return;
-    const b = ctx.bookingOf(c) || {date: ctx.today || '', start: null, label: ''};
+    let b = ctx.bookingOf(c) || {date: ctx.today || '', start: null, label: ''};
+    if (rec && rec.date && rec.date !== b.date) { const m = /^(\d\d):(\d\d)$/.exec(rec.start || ''); b = {date: rec.date, start: m ? +m[1] * 60 + +m[2] : null, label: ''}; }
     const lab = (b.label || '').trim(), sess = lab && lab.length <= 24 && !/[()]/.test(lab) && !/^booked session$/i.test(lab) ? lab : 'S' + ((c.sessions_held || 0) + 1);
     const t = b.start != null ? `${String(Math.floor(b.start / 60)).padStart(2, '0')}:${String(b.start % 60).padStart(2, '0')}` : '';
     const d = dlg();
@@ -1092,7 +1127,7 @@ const DESK = (() => {
       <fieldset class="seg"><legend class="small mute" style="padding:0;margin-bottom:8px">What happened?</legend>
         <label><input type="radio" name="o" value="held" checked> Held</label><label><input type="radio" name="o" value="noshow"> No-show</label><label><input type="radio" name="o" value="rebook"> Rebook</label></fieldset>
       <div class="fields" data-for="held noshow"><label>Date <input type="date" name="date" value="${E(b.date)}" required></label><label>Session <input name="session" value="${E(sess)}" required></label></div>
-      <div class="fields" data-for="held"><label>Minutes in the meeting <input type="number" name="min" value="60" min="5" max="600" step="5"></label></div>
+      <div class="fields" data-for="held"><label>Minutes in the meeting <input type="number" name="min" value="${E(rec && rec.min ? Math.round(rec.min) : 60)}" min="5" max="600" step="1"></label>${rec && rec.min ? '<span class="small mute" style="align-self:end">From the Teams recording</span>' : ''}</div>
       <div class="fields" data-for="noshow" hidden><label>Booked length, minutes <input type="number" name="slot" value="60" min="5" max="600" step="5"></label></div>
       <div class="fields" data-for="rebook" hidden><label>New date <input type="date" name="nd"></label><label>Time <input type="time" name="nt" value="${E(t)}"></label></div>
       <div class="fields"><label>Note (optional) <input name="note" maxlength="200"></label></div>
@@ -1113,7 +1148,8 @@ const DESK = (() => {
         a = {kind: held ? 'log-held' : 'log-noshow', client_id: cid, client: c.name,
              summary: held ? `Log ${v('session')} with ${c.name} on ${when} as held, ${mins} min, and clear the booking` : `Log ${v('session')} with ${c.name} on ${when} as a no-show (${mins} min slot), and clear the booking`,
              commands: [['log-session', cid, '--date', v('date'), '--session', v('session'), ...(held ? ['--actual-min', mins] : ['--no-show', '--slot-min', mins]), ...(note ? ['--note', note] : [])],
-                        ['update-client', cid, '--next-meeting', '']]};
+                        ...(ctx.bookingOf(c) && ctx.bookingOf(c).date === v('date') ? [['update-client', cid, '--next-meeting', '']] : [])],
+             key: `desk:${cid}:${v('date')}`};
       }
       try { await stage(a); d.close(); flash(`Staged. Open Review to apply it.`); } catch (e) { flash('Could not stage it: ' + (e.code || e.message || e), true); }
     };
@@ -1123,20 +1159,22 @@ const DESK = (() => {
 
   /* ----- settings ----- */
   async function settings() {
-    const d = dlg(); let cc = 'Checking…';
+    const d = dlg(); let cc = 'Checking…', ar = 'Checking…';
     const draw = () => { d.innerHTML = `<form method="dialog" id="stf"><h3 id="dlg-h">Settings</h3><p class="small mute" style="margin:0">Where Client Desk reads your work, and what it can reach.</p>
       <div class="fields"><label>SBAIC folder <input name="root" value="${E(root)}"></label></div>
       <div class="fields"><label>Plugin script (sbaic.py) <input name="script" value="${E(script)}"></label></div>
       <dl class="kv2"><dt>Python</dt><dd>${py ? E(py.cmd + ' ' + py.pre.join(' ')) : '<span style="color:var(--amb)">Not found</span>'}</dd>
         <dt>Claude Code</dt><dd>${E(cc)}</dd>
+        <dt>Auto-run</dt><dd>${E(ar)} <a href="#run" data-x2>Change in Workflows</a></dd>
         <dt>Gmail</dt><dd class="mute">Through your Gmail connector. Coming in the email phase.</dd>
         <dt>Outlook</dt><dd class="mute">Through Outlook on this PC. Coming in the email phase.</dd></dl>
       <div class="btns"><button type="button" data-x>Close</button><button type="submit" class="primary">Save and reload</button></div></form>`;
-      d.querySelector('[data-x]').onclick = () => d.close();
+      d.querySelector('[data-x]').onclick = () => d.close(); d.querySelector('[data-x2]').onclick = () => d.close();
       d.querySelector('form').onsubmit = e => { e.preventDefault(); const f = e.target; ls.set('sbaic.root', f.root.value.trim()); ls.set('sbaic.script', f.script.value.trim()); location.reload(); }; };
     draw(); if (!d.open) d.showModal();
     try { const r = await desk.childProcess.exec('claude --version', {timeout: 15000}); cc = r.code === 0 ? 'Installed, ' + r.stdout.trim() : 'Not found on PATH'; } catch (e) { cc = 'Not found on PATH'; }
     if (d.open) draw();
+    ar = await schedState(); if (d.open) draw();
   }
 
   /* ----- review view ----- */
@@ -1165,9 +1203,102 @@ const DESK = (() => {
     };
   }
 
+
+  /* ----- workflows: plugin commands and Claude Code runs ----- */
+  const jobs = []; let jobSeq = 0, schedCache = null;
+  const QUICK = [
+    ['autorun', 'After-meeting sweep', 'Files new Teams recordings into meeting folders, stages their session logs for Review, files the transcript inbox, refreshes the desk.', ['autorun']],
+    ['file-inbox', 'File the transcript inbox', 'Moves transcripts from the inbox into each meeting folder with a cleaned copy.', ['file-inbox']],
+    ['week', "This week's hours", 'Hours tables for the team sheet, Workday and Zoho, to copy from.', ['week']],
+    ['cards', 'Update client cards', 'Rewrites the ledger block (hours, meetings) at the top of every CLIENT.md.', ['card', '--all']],
+    ['validate', 'Check the ledger', 'Looks for broken rows and missing hours.', ['validate']],
+  ];
+  const CLAUDE = [
+    ['check', 'Find gaps', 'Filing, brief, Next Steps and hours gaps across all clients.', []],
+    ['week', 'Prepare hours entry', 'Builds the Workday, Zoho and team sheet tables. Entering them stays with you.', []],
+    ['after-meetings', 'After meetings', 'Gets transcripts from Teams through the browser. Opens a Claude Code window so you approve each step.', ['--window']],
+    ['catch-up', 'Email and calendar catch-up', 'Reads mail, calendar and Teams and drafts replies in a Claude Code window. Sends only what you approve there.', ['--window']],
+  ];
+  function startWorkflow(wf, args, title) {
+    const win = args.includes('--window');
+    return runJob(title || '/sbaic:' + wf, ['claude', wf, ...args], win ? '' : 'Claude Code, draft only');
+  }
+  async function runJob(title, args, via) {
+    const j = {id: ++jobSeq, title, via, out: '', status: 'running', started: new Date()};
+    jobs.unshift(j);
+    if (location.hash !== '#run') location.hash = '#run'; else drawJobs();
+    flash(`Running: ${title}`);
+    let t = 0; const r = await sbaic(args, d => { j.out += d; if (!t) t = setTimeout(() => { t = 0; drawJobs(); }, 250); });
+    clearTimeout(t);
+    if (!j.out.trim()) j.out = (r.out + r.err).trim();
+    j.status = r.code === 0 ? 'done' : 'failed'; j.code = r.code;
+    await log({kind: 'run', client_id: '', summary: title}, j.status, args.join(' ').slice(0, 200));
+    drawJobs(); drawRuns(); count();
+    flash(r.code === 0 ? `Finished: ${title}` : `Stopped with an error: ${title}`, r.code !== 0);
+    return j;
+  }
+  function drawJobs() {
+    const el = document.getElementById('jobs'); if (!el) return;
+    el.innerHTML = jobs.length ? jobs.map(j => `<div class="card rv job"><div class="hd"><strong>${E(j.title)}</strong><span class="tag ${j.status === 'failed' ? 'red' : j.status === 'running' ? 'acc' : ''}">${{running: 'Running', done: 'Done', failed: 'Failed'}[j.status]}</span><span class="small mute">${E(j.started.toLocaleTimeString())}${j.via ? ' · ' + E(j.via) : ''}</span></div>
+      <pre class="out" tabindex="0">${E(j.out.trim() || (j.status === 'running' ? 'Working…' : 'No output.'))}</pre></div>`).join('') : '<p class="empty">Nothing run yet in this window.</p>';
+    el.querySelectorAll('pre.out').forEach(p => { p.scrollTop = p.scrollHeight; });
+  }
+  async function drawRuns() {
+    let ents = []; try { ents = await desk.fs.readdir(P(root, 'reports', 'runs')); } catch (e) {}
+    const rs = ents.filter(e => e.isFile && e.name.endsWith('.md')).map(e => e.name).sort().reverse().slice(0, 12);
+    const el = document.getElementById('runlist'); if (!el) return;
+    el.innerHTML = rs.length ? `<div class="card pad" style="margin-top:16px"><h3 style="margin-bottom:8px">Earlier Claude runs</h3><ul class="q" style="padding:0">${rs.map(n => `<li><a href="#" data-open="reports/runs/${E(n)}">${E(n.replace(/\.md$/, '').replace(/_/g, ' '))}</a></li>`).join('')}</ul></div>` : '';
+  }
+  async function schedState() {
+    if (schedCache) return schedCache;
+    const r = await sbaic(['schedule', 'status']); const o = (r.out || '').trim();
+    schedCache = o === 'on' ? 'On, every 30 minutes' : o === 'off' ? 'Off' : 'Not available here';
+    return schedCache;
+  }
+  async function runView(app) {
+    if (!live) { app.innerHTML = '<section><p class="empty">Workflows run in the Client Desk app with live mode on.</p></section>'; return; }
+    const D = ctx.D, act = ctx.C.filter(c => c.active);
+    const opt = act.map(c => `<option value="${E(c.client_id)}">${E(c.name)}</option>`).join('');
+    app.innerHTML = `<section><div class="sec-h"><h2>Workflows</h2><p>Run the plugin from here. Anything that changes the ledger waits in Review; anything that sends stays a draft until you send it.</p></div>
+      <div class="wfgrid">
+        <div class="card pad"><h3>After each meeting</h3>
+          <p class="small">Auto-run checks every 30 minutes. One hour after a meeting ends it files the Teams recording, stages the session log with the recorded minutes for Review, files new transcripts and refreshes this desk. A session that is already logged is never logged twice.</p>
+          <dl class="kv2"><dt>Status</dt><dd id="schedst">Checking…</dd><dt>Last run</dt><dd>${E(D.last_autorun || 'Not yet')}</dd></dl>
+          <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="schedcl"> Also run Claude to process meetings that have a transcript (briefs and Next Steps, drafts only)</label>
+          <div class="btns" style="margin-top:12px"><button class="dbtn on" data-run="sched-on">Turn on</button><button class="dbtn" data-run="sched-off">Turn off</button><button class="dbtn" data-q="autorun">Run it now</button></div></div>
+        <div class="card pad"><h3>Desk tasks</h3><p class="small mute">The plugin script, runs in seconds.</p>
+          <ul class="wfl">${QUICK.map(([k, l, d]) => `<li><button class="dbtn" data-q="${k}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></div>
+        <div class="card pad"><h3>Claude workflows</h3><p class="small mute">Runs Claude Code on this PC with your plugin. It drafts and files; it never sends, books or enters hours.</p>
+          <div class="fields" style="margin:10px 0"><label>Client <select id="wfc">${opt}</select></label></div>
+          <ul class="wfl">
+            <li><button class="dbtn" data-cw="process-session">Process latest meeting</button><span class="small mute">Analysis, client brief, claim check, Next Steps, follow-up draft.</span></li>
+            <li><button class="dbtn" data-cw="client" data-a="prep">Prep next session</button><span class="small mute">Agenda and talking points from the card and last brief.</span></li>
+            <li><button class="dbtn" data-cw="client" data-a="check-in">Draft check-in email</button><span class="small mute">Saved to outbox/ for you to send.</span></li>
+            <li><button class="dbtn" data-cw="pre-discovery">Pre-discovery brief</button><span class="small mute">From the intake survey and public info.</span></li>
+            <li><button class="dbtn" data-cw="wrap-up">Wrap-up</button><span class="small mute">Recap and closing email draft.</span></li>
+          </ul>
+          <ul class="wfl" style="border-top:1px solid var(--rule);margin-top:10px;padding-top:10px">${CLAUDE.map(([k, l, d, a], i) => `<li><button class="dbtn" data-cg="${i}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></div>
+      </div></section>
+      <section><div class="sec-h"><h3>Runs</h3><p>Output appears here while it runs. Claude replies are also saved in reports/runs.</p></div><div id="jobs"></div>
+      <div id="runlist"></div></section>`;
+    drawJobs(); drawRuns();
+    schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; });
+    app.onclick = async e => {
+      const b = e.target.closest('[data-q],[data-cw],[data-cg],[data-run]'); if (!b) return;
+      if (b.dataset.q) { const q = QUICK.find(x => x[0] === b.dataset.q); const j = await runJob(q[1], q[3], 'plugin script'); if (j.status === 'done' && ['autorun', 'file-inbox', 'cards'].includes(q[0])) flash(`Finished: ${q[1]}. Press Refresh to see it.`); return; }
+      if (b.dataset.cw) { const cid = document.getElementById('wfc').value; const c = ctx.byId[cid]; startWorkflow(b.dataset.cw, [cid, ...(b.dataset.a ? [b.dataset.a] : [])], `${c ? c.name + ': ' : ''}${b.textContent}`); return; }
+      if (b.dataset.cg) { const [k, l, , a] = CLAUDE[+b.dataset.cg]; startWorkflow(k, a, l); return; }
+      if (b.dataset.run) { schedCache = null; const on = b.dataset.run === 'sched-on';
+        await runJob(on ? 'Turn on auto-run' : 'Turn off auto-run', ['schedule', on ? 'on' : 'off', ...(on && document.getElementById('schedcl').checked ? ['--claude'] : [])], 'Windows Task Scheduler');
+        schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; }); }
+    };
+  }
+
   /* ----- clicks anywhere ----- */
   document.addEventListener('click', async e => {
-    const a = e.target.closest('[data-act]'); if (a && live) { e.preventDefault(); openSession(a.dataset.cid); return; }
+    const a = e.target.closest('[data-act]'); if (a && live) { e.preventDefault(); openSession(a.dataset.cid, a.dataset.date ? {date: a.dataset.date, start: a.dataset.start, min: +a.dataset.min || null} : null); return; }
+    const wf = e.target.closest('[data-wf]'); if (wf && live) { e.preventDefault(); const c = ctx.byId[wf.dataset.cid];
+      startWorkflow(wf.dataset.wf, wf.dataset.cid ? [wf.dataset.cid, ...(wf.dataset.args ? wf.dataset.args.split(' ') : [])] : [], (c ? c.name + ': ' : '') + wf.textContent.trim()); return; }
     const o = e.target.closest('[data-open]'); if (o && live) { e.preventDefault(); desk.shell.openPath(P(root, o.dataset.open)).catch(() => {}); return; }
     const k = e.target.closest('[data-desk]'); if (!k) return;
     const w = k.dataset.desk;
@@ -1176,7 +1307,7 @@ const DESK = (() => {
     else if (w === 'install') { try { await desk.install.request(); } catch (x) {} }
     else if (w === 'enable') { try { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') location.reload(); else flash('Live mode needs full access. The page stays a snapshot.', true); } catch (x) { flash('Could not turn on live mode here.', true); } }
   });
-  return {start, chrome, reviewView, bind: c => { ctx = c; }};
+  return {start, chrome, reviewView, runView, bind: c => { ctx = c; }};
 })();
 
 (async () => {
