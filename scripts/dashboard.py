@@ -11,6 +11,9 @@ Nothing is sent anywhere. Rerun it any time to refresh.
 --portable  leave out links to local files (use when you publish the page
             somewhere private, such as a claude.ai artifact)
 --open      open the result in your default browser
+
+Unless --portable is set it also writes reports/dashboard_data.json, which the
+Client Desk desktop app reads to show your files live.
 """
 from __future__ import annotations
 
@@ -295,6 +298,10 @@ def cmd_dashboard(args):
         data["link_base"] = root.resolve().as_uri() + "/"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(data), encoding="utf-8")
+    if not args.portable:  # the desktop app reads this file live; it never leaves this machine
+        live = {**data, "link_base": "", "root": str(root.resolve()), "script": str(Path(S.__file__).resolve())}
+        (root / "reports").mkdir(exist_ok=True)
+        (root / "reports" / "dashboard_data.json").write_text(json.dumps(live, ensure_ascii=False), encoding="utf-8")
     act = sum(1 for c in data["clients"] if c["active"])
     wd = sum(_num(h["hours"]) for h in data["hours"] if h["workday"] != "yes")
     print(f"Dashboard: {out}")
