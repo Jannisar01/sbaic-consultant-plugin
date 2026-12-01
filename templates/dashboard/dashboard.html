@@ -368,6 +368,8 @@ footer.wrap{padding-top:8px;padding-bottom:32px}
 }
 /* ===== desktop app: live mode, actions, review ===== */
 .deskbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dbtn.refresh{display:inline-flex;align-items:center;gap:8px}.dbtn.refresh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dbtn.refresh.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .dbtn,.act,dialog button{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);background:rgb(var(--deep-rgb) / .55);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
 .dbtn:hover,.act:hover,dialog button:hover{border-color:var(--acc);color:var(--acc)}
 .dbtn.on{color:var(--acc);border-color:rgb(var(--acc-rgb) / .5);box-shadow:var(--glow)}
@@ -613,16 +615,20 @@ function md(src) {
 
 /* ---------- derived data ---------- */
 const HOURS = D ? D.hours : [];
-// recompute the date-based flags against today
+const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+const SLOT = 60;  // a booking with no end time is over an hour after it starts
+const bkOf = c => { const m = /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d):(\d\d))?\s*(.*)$/.exec(c.next_meeting || ''); return m ? {date: m[1], start: m[2] ? +m[2] * 60 + +m[3] : null, label: m[4] || 'Booked session'} : null; };
+const over = b => !!b && (b.date < today || (b.date === today && b.start != null && nowMin() >= b.start + SLOT));
+// recompute the date- and time-based flags against right now
 for (const c of C) {
   c.days_since = c.last_contact ? -dayDiff(c.last_contact) : null;
   c.flags = c.flags.filter(f => f !== 'gone quiet' && f !== 'booked date passed');
   if (c.active && c.days_since != null && c.days_since > (D.stale_days || 14)) c.flags.push('gone quiet');
-  if (c.next_meeting && c.next_meeting.slice(0, 10) < today) c.flags.push('booked date passed');
+  if (over(bkOf(c))) c.flags.push('booked date passed');
 }
 const hoursByDay = {};
 for (const h of HOURS) (hoursByDay[h.date] ||= []).push(h);
-const bookingOf = c => { const m = /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d):(\d\d))?\s*(.*)$/.exec(c.next_meeting || ''); return m ? {date: m[1], start: m[2] ? +m[2] * 60 + +m[3] : null, label: m[4] || 'Booked session'} : null; };
+const bookingOf = bkOf;
 const EVENTS = [];
 for (const c of C) {
   for (const s of c.sessions) {
@@ -633,7 +639,7 @@ for (const c of C) {
   }
   const b = bookingOf(c);
   if (b && c.active && !c.sessions.some(s => s.date === b.date))
-    EVENTS.push({date: b.date, cid: c.client_id, kind: b.date >= today ? 'booked' : 'confirm', title: b.label, start: b.start, end: null, hours: [], min: null});
+    EVENTS.push({date: b.date, cid: c.client_id, kind: over(b) ? 'confirm' : 'booked', title: b.label, start: b.start, end: null, hours: [], min: null});
   for (const r of c.unlogged_recordings || []) {
     const [hh_, mm_] = (r.start || '').split(':').map(Number), st = r.start ? hh_ * 60 + mm_ : null;
     const ce = EVENTS.find(e => e.cid === c.client_id && e.kind === 'confirm' && e.date === r.date);
@@ -645,10 +651,10 @@ EVENTS.forEach((e, i) => e.i = i);
 const evByDay = {};
 for (const e of EVENTS) (evByDay[e.date] ||= []).push(e);
 for (const k in evByDay) evByDay[k].sort((a, b) => (a.start ?? 1e4) - (b.start ?? 1e4));
-const KIND = {held:'Held', booked:'Booked', confirm:'Date passed, confirm', noshow:'No-show', rec:'Recorded, not logged'};
+const KIND = {held:'Held', booked:'Booked', confirm:'Meeting time passed, confirm', noshow:'No-show', rec:'Recorded, not logged'};
 const KCLS = {held:'', booked:'acc', confirm:'amb', noshow:'red', rec:'amb'};
 const confirmOf = c => EVENTS.find(e => e.cid === c.client_id && e.kind === 'confirm');
-const futureOf = c => { const b = bookingOf(c); return b && b.date >= today ? b : null; };
+const futureOf = c => { const b = bookingOf(c); return b && !over(b) ? b : null; };
 
 function health(c) {
   const f = c.flags;
@@ -1125,7 +1131,9 @@ if (D) {
     b.previousElementSibling.querySelectorAll('li.xtra').forEach(li => li.hidden = !open); b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Show fewer' : `See all ${b.previousElementSibling.children.length}`; });
   route();
   // left open past midnight: redraw for the new day
-  setInterval(() => { if (iso(new Date()) !== today) location.reload(); }, 60000);
+  const endedSig = () => C.map(c => over(bkOf(c)) ? 1 : 0).join('');
+  const sig0 = endedSig();
+  setInterval(() => { if ((iso(new Date()) !== today || endedSig() !== sig0) && !document.querySelector('dialog[open]')) location.reload(); }, 60000);
 }
 }
 </script>
@@ -1213,13 +1221,14 @@ const DESK = (() => {
 
   const ICON_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
   /* ----- header bar ----- */
+  const REFRESH = '<button class="dbtn refresh" data-desk="refresh" title="Re-read your folder and ledger and recheck every meeting against the time now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Refresh</button>';
   async function chrome() {
     const bar = document.getElementById('deskbar'); if (!bar) return;
     let html = '';
-    if (live) html = `<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn ic" data-desk="refresh" title="Refresh: re-read your files" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>`;
-    else if (desk && desk.fs && desk.permissions) html = `<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn on" data-desk="enable">Turn on live mode</button>` + (root ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '');
+    if (live) html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>`;
+    else if (desk && desk.fs && desk.permissions) html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn on" data-desk="enable">Turn on live mode</button>` + (root ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '');
     else { let st = 'unavailable'; if (desk && desk.install) { try { st = await desk.install.state(); } catch (e) {} }
-      html = `<a class="dbtn" id="rvbtn" href="#review">Review</a>` + (st === 'available' ? `<button class="dbtn on" data-desk="install">Install as app</button>` : '') + `<button class="dbtn ic" data-desk="howto" title="Settings and live mode" aria-label="Settings">${ICON_S}</button>`; }
+      html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a>` + (st === 'available' ? `<button class="dbtn on" data-desk="install">Install as app</button>` : '') + `<button class="dbtn ic" data-desk="howto" title="Settings and live mode" aria-label="Settings">${ICON_S}</button>`; }
     if (note) html += `<span class="desknote${warn ? ' warn' : ''}">${E(note)}</span>`;
     bar.innerHTML = html; bar.hidden = !html;
     if (live) count();
@@ -1555,7 +1564,7 @@ const DESK = (() => {
     const o = e.target.closest('[data-open]'); if (o && live) { e.preventDefault(); desk.shell.openPath(P(root, o.dataset.open)).catch(() => {}); return; }
     const k = e.target.closest('[data-desk]'); if (!k) return;
     const w = k.dataset.desk;
-    if (w === 'refresh') location.reload();
+    if (w === 'refresh') { k.classList.add('spin'); k.disabled = true; setTimeout(() => location.reload(), 60); }
     else if (w === 'settings') settings();
     else if (w === 'howto') howTo();
     else if (w === 'newclient') newClient();

@@ -78,6 +78,8 @@ DEFAULT_CONFIG = {
     "billing": {"round_to": 0.5, "rounding": "nearest", "prep_hours": 0.5,
                 "post_hours": 0.5, "email_hours": 0.25,
                 "no_show_rule": "slot_plus_prep"},
+    "intake_queue": {"where": "", "layout": "one folder per queued client, named after the business, application PDF inside",
+                     "note": "Read only. Download the application; never move, rename or delete files in the queue."},
     "hours_cap_per_client": 20,
     "stale_contact_days": 14,
     "lint": {"extra_banned_phrases": []},
@@ -675,7 +677,10 @@ HEADLESS_RULES = ("You are running headless from Client Desk with nobody watchin
                   "submit, book, delete or post anything, and never enter hours in Workday or Zoho. Anything that "
                   "would send goes into outbox/ as a numbered draft. Where the workflow says to ask the consultant, "
                   "write the question under a heading 'Ask you' at the end of your reply and carry on with what is "
-                  "safe, or stop. Never edit, move or delete anything in a source/ folder.")
+                  "safe, or stop. Never edit, move or delete anything in a source/ folder. Before looking for any file, "
+                  "run sbaic.py where (with --client for one client) and use the places it lists, in order. Say "
+                  "something is missing only after checking every place; if a place is unreachable (wrong Microsoft "
+                  "account, OneDrive not synced, no browser), say which one and the exact next step.")
 HEADLESS_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Task", "Agent", "TodoWrite", "WebSearch", "WebFetch",
                   "Bash(py:*)", "Bash(python:*)", "Bash(python3:*)"]
 WORKFLOWS = {  # name: (needs client, safe to run headless)
@@ -1265,6 +1270,129 @@ def cmd_validate(args):
     print(f"{n} gap(s). Saved {rep.relative_to(root)}")
 
 
+def _app_files(root: Path, cfg: dict, c: dict) -> list[str]:
+    """Application files already on disk for a client, in the order a workflow should use them."""
+    keys = {slug(c["name"]).lower(), slug(c.get("business", "")).lower()} - {""}
+    keys |= {k.replace("_", "") for k in keys}
+    out = []
+    intake = root / "_intake"
+    if intake.is_dir():
+        for f in sorted(intake.iterdir()):
+            n = f.name.lower().replace("-", "_").replace(" ", "_")
+            if f.is_file() and any(k and (k in n or k in n.replace("_", "")) for k in keys):
+                out.append(f.relative_to(root).as_posix())
+    d = root / cfg["clients_dir"] / c["folder"] / "01_Meetings"
+    for m in sorted(d.glob("*Pre_Discovery*/source")) if d.is_dir() else []:
+        out += [f.relative_to(root).as_posix() for f in sorted(m.iterdir()) if f.is_file()]
+    return out
+
+
+def where_map(root: Path, cfg: dict, client: dict | None = None) -> list[dict]:
+    """Every source the workflows read, where it is, whether it is reachable, and what to do if not."""
+    out = []
+
+    def add(key, what, loc, status, detail="", fix=""):
+        out.append({"key": key, "what": what, "where": str(loc), "status": status, "detail": detail, "next": fix})
+
+    def folder(key, what, path: Path, pattern="*", fix=""):
+        try:
+            if path.is_dir():
+                n = sum(1 for f in path.glob(pattern) if f.is_file())
+                return add(key, what, path, "ok", f"{n} file{'s' if n != 1 else ''}")
+        except OSError as e:
+            return add(key, what, path, "unreachable", str(e), fix)
+        add(key, what, path, "missing", "", fix)
+
+    clients = read_csv(ledger(root, "clients"), CLIENT_COLS)
+    lg = ledger(root, "clients")
+    add("ledger", "Ledger (clients, sessions, hours: the only source for hours and dates)", lg.parent,
+        "ok" if lg.is_file() else "missing", f"{len(clients)} clients" if lg.is_file() else "",
+        "" if lg.is_file() else "Run /sbaic:setup in this folder.")
+    folder("clients", "Client folders", root / cfg["clients_dir"], "Client_*/CLIENT.md", "Set clients_dir in .sbaic/config.json.")
+    folder("templates", "Templates (briefs, emails)", root / "01_TEMPLATES", "*.md", "Copy 01_TEMPLATES from the plugin's templates/workspace.")
+    folder("intake", "Saved applications", root / "_intake", "*", "Created on first use; drop downloaded application PDFs here.")
+    folder("inbox", "Transcript inbox (sbaic.py file-inbox files these)", root / cfg["inbox_dir"], "*", "Set inbox_dir in .sbaic/config.json.")
+    dl = cfg.get("downloads_dir") or ""
+    if dl:
+        folder("downloads", "Downloads (Teams transcripts land here)", Path(dl), "*", "Fix downloads_dir in .sbaic/config.json.")
+    else:
+        add("downloads", "Downloads (Teams transcripts land here)", "not set", "not set", "", "Set downloads_dir in .sbaic/config.json.")
+    rd = os.environ.get("SBAIC_RECORDINGS_DIR") or cfg.get("recordings_dir") or ""
+    if rd:
+        try:
+            ok = Path(rd).is_dir()
+            mp4 = sorted(Path(rd).glob("*.mp4")) if ok else []
+            dates = sorted(m.group("d") for m in (TEAMS_REC.match(f.stem) for f in mp4) if m)
+            add("recordings", "Teams recordings (minutes only, never opened)", rd, "ok" if ok else "unreachable",
+                f"{len(mp4)} recordings" + (f", newest {dates[-1][:4]}-{dates[-1][4:6]}-{dates[-1][6:]}" if dates else ""),
+                "" if ok else "OneDrive is not synced on this PC, or recordings_dir is wrong. Open OneDrive, or fix the path.")
+        except OSError as e:
+            add("recordings", "Teams recordings", rd, "unreachable", str(e), "Check that OneDrive is running and signed in.")
+    else:
+        add("recordings", "Teams recordings", "not set", "not set", "", "Set recordings_dir to the synced OneDrive Recordings folder.")
+    folder("outbox", "Drafts waiting for approval", root / "outbox", "*.md")
+    sy = cfg.get("systems", {})
+    who = cfg.get("work_email") or "the work account"
+    q = cfg.get("intake_queue") or {}
+    add("queue", "Intake queue: new client applications (browser, read only)", q.get("where") or "not set",
+        "browser" if q.get("where") else "not set", q.get("layout", ""),
+        f"Teams must be signed in as {who}. If the team is not listed, switch account, or download the PDF into _intake/."
+        if q.get("where") else "Set intake_queue.where in .sbaic/config.json to the Teams folder path.")
+    for k, what, url in (("email", "Client email (browser)", sy.get("outlook_url")), ("calendar", "Calendar (browser)", sy.get("calendar_url")),
+                         ("teams", "Teams chats and meeting transcripts (browser)", sy.get("teams_url"))):
+        add(k, what, url or "not set", "browser" if url else "not set", f"signed in as {who}",
+            f"If it opens the wrong account, sign out and in as {who}." if url else f"Set systems.{k}_url.")
+    ts = cfg.get("team_sheet", {}).get("where")
+    add("team_sheet", "Team spreadsheet (browser)", ts or "not set", "browser" if ts else "not set", "",
+        "" if ts else "Set team_sheet.where, or paste rows by hand.")
+    for k in ("workday", "zoho"):
+        u = sy.get(f"{k}_url")
+        add(k, f"{k.title()} time entry (browser, stop before Submit)", u or "not set", "browser" if u else "not set", "",
+            "" if u else f"Set systems.{k}_url.")
+    if client:
+        c = client
+        d = root / cfg["clients_dir"] / c["folder"]
+        add("client", f"{c['name']} ({c['client_id']}) folder", d.relative_to(root).as_posix(), "ok" if d.is_dir() else "missing",
+            f"phase {c['phase'] or '?'}, step {c['step'] or '?'}", "" if d.is_dir() else "Run sbaic.py new-client, or fix folder in ledger/clients.csv.")
+        apps = _app_files(root, cfg, c)
+        add("application", "Application", "; ".join(apps) if apps else (q.get("where", "") + f" > {c.get('business') or c['name']}"),
+            "ok" if apps else ("browser" if q.get("where") else "missing"),
+            f"{len(apps)} file(s) on disk" if apps else "not on disk yet: get it from the intake queue folder named after the business",
+            "" if apps else f"Open the queue folder '{c.get('business') or c['name']}', download the PDF to _intake/{slug(c['name'])}_application.pdf.")
+        for m in meeting_dirs(d):
+            src = [f.name for f in (m / "source").glob("*") if f.is_file()] if (m / "source").is_dir() else []
+            tr = sorted((m / "analysis").glob("transcript_clean_*")) if (m / "analysis").is_dir() else []
+            mj = json.loads((m / "meeting.json").read_text(encoding="utf-8")) if (m / "meeting.json").is_file() else {}
+            add("meeting", f"Meeting {m.name}", m.relative_to(root).as_posix(), "ok" if (src or tr) else "empty",
+                f"source {len(src)}, clean transcript {'yes' if tr else 'no'}" + (f", {mj.get('actual_min')} min" if mj.get("actual_min") else ""),
+                "" if (src or tr) else "Transcript: inbox, downloads, then Teams meeting recap > Transcript.")
+        try:
+            recs = [r for r in recordings(root, cfg, clients) if r["client_id"] == c["client_id"]]
+        except Exception:
+            recs = []
+        if recs:
+            add("client_recordings", "Recordings matched to this client", rd, "ok", ", ".join(sorted({r["date"] for r in recs})[-6:]))
+    return out
+
+
+def cmd_where(args):
+    """Print where every source is, so a workflow never concludes 'not found' after looking in one place."""
+    root = need_root(args)
+    cfg = load_config(root)
+    c = find_client(root, args.client) if args.client else None
+    rows = where_map(root, cfg, c)
+    if args.json:
+        print(json.dumps(rows, indent=1))
+        return
+    mark = {"ok": "OK     ", "browser": "BROWSER", "missing": "MISSING", "unreachable": "NO LINK", "not set": "NOT SET", "empty": "EMPTY  "}
+    print(f"SBAIC sources for {root}" + (f", client {c['name']}" if c else ""))
+    for r in rows:
+        print(f"{mark.get(r['status'], r['status'])}  {r['what']}: {r['where']}" + (f"  ({r['detail']})" if r["detail"] else ""))
+        if r["next"] and r["status"] != "ok":
+            print(f"         next: {r['next']}")
+    print("Rule: something is 'not found' only after every place for it was checked. Unreachable is not the same as missing.")
+
+
 def cmd_doctor(args):
     """One health check for the desk and for you: every dependency the after-meeting loop needs."""
     import subprocess
@@ -1538,6 +1666,8 @@ def main(argv=None):
     s = sub.add_parser("schedule", help="turn the after-meeting auto-run on or off (Windows Task Scheduler)")
     s.add_argument("action", choices=["on", "off", "status"]); s.add_argument("--claude", action="store_true")
     s.set_defaults(f=cmd_schedule)
+    s = sub.add_parser("where", help="where every source is (ledger, recordings, inbox, intake queue, email...), with next steps")
+    s.add_argument("--client"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_where)
     s = sub.add_parser("doctor", help="health check: Python, Claude Code, recordings, auto-run, ledger, desk data")
     s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_doctor)
     s = sub.add_parser("status"); s.add_argument("--hook", action="store_true"); s.set_defaults(f=cmd_status)

@@ -12,6 +12,9 @@ The `sbaic` plugin supplies the rules, commands and safety hooks. Run `/sbaic:he
 - Team spreadsheet: edit only rows where {{SHORT_NAME}} is Lead Consultant; append notes with " | ", never overwrite.
 
 ## Where things live
+Before looking for any file, run `python "<plugin>/scripts/sbaic.py" where` (or `where --client <name>`). It lists every place below, says which ones are reachable now, and gives the fix for any that are not. Something is missing only after every place for it was checked; a place you can't reach (wrong Microsoft account, OneDrive not synced) is not proof it doesn't exist.
+- New client applications: `_intake/` first, then the client's `01_Meetings/01_Pre_Discovery/source/`, then the intake queue in Teams (`intake_queue.where` in config): one folder per business, application PDF inside. Read only.
+- Teams recordings: the synced OneDrive folder in config `recordings_dir` (used for meeting length only).
 - `{{CLIENTS_DIR}}/Client_NNN_Name/` one folder per client (see its README).
 - `{{INBOX_DIR}}/` raw transcripts waiting to be filed (`Name_YYYY-MM-DD.txt|docx`).
 - `ledger/` clients.csv, sessions.csv, hours.csv: the one source of truth for hours and status.

@@ -15,6 +15,7 @@ Set up an SBAIC consultant workspace. Be friendly and brief: this is often the c
    - Client folder name [03_CLIENTS] and transcript inbox name [_transcripts_inbox].
    - Synced OneDrive Teams recordings folder, e.g. `C:\Users\<you>\OneDrive - <Your Organization>\Recordings` (optional).
    - Downloads folder for transcripts [your Downloads folder].
+   - Where new client applications are queued (for example Teams > team > channel > Shared > Documents > ... > Queue, one folder per business). Saved as `intake_queue.where`.
    - Where the team client spreadsheet lives (Teams team, channel and tab, or a link), its hours tab name and roster tab name.
    - Workday URL and Zoho URL (optional).
    - Billing rule: confirm the defaults [session rounded to 0.5 h + 0.5 prep + 0.5 post; no-show = slot + prep; email = 0.25 h] or enter your director's numbers.
@@ -26,6 +27,7 @@ Set up an SBAIC consultant workspace. Be friendly and brief: this is often the c
    {"consultant_name": "", "short_name": "", "work_email": "", "director_name": "", "timezone": "",
     "clients_dir": "", "inbox_dir": "", "recordings_dir": "", "downloads_dir": "",
     "team_sheet": {"where": "", "hours_tab": "", "roster_tab": ""},
+    "intake_queue": {"where": ""},
     "systems": {"workday_url": "", "zoho_url": ""},
     "billing": {"round_to": 0.5, "prep_hours": 0.5, "post_hours": 0.5, "email_hours": 0.25},
     "hours_cap_per_client": 20}

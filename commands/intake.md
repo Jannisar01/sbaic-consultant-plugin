@@ -2,6 +2,8 @@
 description: New client from their application - find the application (saved file or Teams), set up the client, research the business, write the pre-discovery brief.
 argument-hint: "\"First Last\" [application file]"
 ---
+**Find your sources first.** S = `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py"`. Run `S where --client "<client>"` and use the places it prints, following `sbaic-rules` > Finding things. If a place you need shows NO LINK, NOT SET or BROWSER and the browser can't reach it, stop and tell the consultant which one and the fix it prints; don't conclude the thing doesn't exist.
+
 
 Take a new client from application to pre-discovery brief for `$ARGUMENTS`. Follow the `sbaic-rules` and `client-briefs` skills. Never contact the client and never send anything.
 

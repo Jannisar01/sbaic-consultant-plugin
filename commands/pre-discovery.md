@@ -2,6 +2,8 @@
 description: Write the internal pre-discovery brief for a client from the intake survey and public info.
 argument-hint: "<client>"
 ---
+**Find your sources first.** S = `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py"`. Run `S where --client "<client>"` and use the places it prints, following `sbaic-rules` > Finding things. If a place you need shows NO LINK, NOT SET or BROWSER and the browser can't reach it, stop and tell the consultant which one and the fix it prints; don't conclude the thing doesn't exist.
+
 
 Write a pre-discovery brief for client `$ARGUMENTS`. Follow the `client-briefs` and `sbaic-rules` skills.
 
