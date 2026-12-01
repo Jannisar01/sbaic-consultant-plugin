@@ -611,6 +611,21 @@ def recording_client(clients: list[dict], title: str) -> list[dict]:
     return [c for c in clients if any(re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", t) for k in client_keys(c))]
 
 
+def rec_dir_of(cfg: dict, override: str | None = None) -> Path:
+    return Path(override or os.environ.get("SBAIC_RECORDINGS_DIR") or cfg.get("recordings_dir") or "")
+
+
+def dir_ok(p: Path) -> bool:
+    try:
+        return bool(str(p)) and str(p) != "." and p.is_dir()
+    except OSError:
+        return False
+
+
+REC_FIX = ("is not reachable from here. Check that OneDrive is running and the Recordings folder is synced on this PC, "
+           "or fix recordings_dir in .sbaic/config.json.")
+
+
 def recordings(root: Path, cfg: dict, clients: list[dict], rec_dir: Path | None = None) -> list[dict]:
     """Teams recordings matched to one client each: [{client_id, date, start, file, path}]."""
     rec_dir = rec_dir or Path(os.environ.get("SBAIC_RECORDINGS_DIR") or cfg.get("recordings_dir") or "")
@@ -845,11 +860,11 @@ def cmd_autorun(args):
     rec_dir = Path(args.dir) if args.dir else None
     recs = recordings(root, cfg, clients, rec_dir)
     try:
-        rec_ok = (rec_dir or Path(cfg.get("recordings_dir") or "")).is_dir()
+        rec_ok = dir_ok(rec_dir or rec_dir_of(cfg))
     except OSError:
         rec_ok = False
     if not recs and not rec_ok:
-        lines.append("  recordings folder not found; set recordings_dir in /sbaic:setup")
+        lines.append(f"  recordings folder {rec_dir or rec_dir_of(cfg)} {REC_FIX}")
     grouped = {}
     for r in recs:
         grouped.setdefault((r["client_id"], r["date"]), []).append(r)
@@ -953,9 +968,11 @@ def cmd_autorun(args):
 def cmd_pull_recordings(args):
     root = need_root(args)
     cfg = load_config(root)
-    rec_dir = Path(args.dir or cfg.get("recordings_dir") or "")
-    if not str(rec_dir) or not rec_dir.is_dir():
-        sys.exit("recordings_dir is not set or not found. Set it with /sbaic:setup.")
+    rec_dir = rec_dir_of(cfg, args.dir)
+    if not str(rec_dir) or str(rec_dir) == ".":
+        sys.exit("recordings_dir is not set. Set it with /sbaic:setup to the synced OneDrive Recordings folder.")
+    if not dir_ok(rec_dir):
+        sys.exit(f"The recordings folder {rec_dir} {REC_FIX}")
     clients = read_csv(ledger(root, "clients"), CLIENT_COLS)
     state = load_state(root)
     seen = set(state.get("pulled_recordings", []))
