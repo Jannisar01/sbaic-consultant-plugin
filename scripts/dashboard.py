@@ -231,6 +231,25 @@ def collect(root: Path, links: bool = True) -> dict:
             "next_steps": next_steps,
         })
 
+    # optional: ledger/locations.csv (client_id,place,lat,lon,confidence,source) for the map
+    locs = {}
+    lp = S.ledger(root, "locations")
+    if lp.is_file():
+        import csv
+        with lp.open(encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                try:
+                    locs[r["client_id"].strip()] = {"place": r.get("place", ""), "lat": float(r["lat"]), "lon": float(r["lon"]),
+                                                    "confidence": r.get("confidence", ""), "source": r.get("source", "")}
+                except (KeyError, ValueError):
+                    pass
+    faces = root / ".sbaic" / "faces"
+    for c in out:
+        c["location"] = locs.get(c["client_id"])
+        # profile pictures stay on this machine: only linked in the local page, never in --portable
+        f = faces / f"{c['client_id']}.jpg"
+        c["photo"] = f.relative_to(root).as_posix() if links and f.is_file() else ""
+
     names = {c["client_id"]: c["name"] for c in clients}
     return {
         "generated": now.strftime("%Y-%m-%d %H:%M"),
