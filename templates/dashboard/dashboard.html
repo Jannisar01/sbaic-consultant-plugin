@@ -408,6 +408,51 @@ dialog .kv2 dd{margin:0;overflow-wrap:anywhere}
 .wfgrid .fields label{display:grid;gap:6px;font-size:12px;color:var(--mute);width:100%}
 .wfgrid .btns{display:flex;gap:10px;flex-wrap:wrap}
 
+
+/* ===== App Fix Checklist pass ===== */
+:root{--faint:#8f9aa8}
+/* one radius family: cards 22, controls fully rounded */
+.card{border-radius:22px}
+.card::before,.card::after{width:22px;height:22px}
+.card::before{border-top-left-radius:22px}.card::after{border-bottom-right-radius:22px}
+.rv code,.job pre.out{border-radius:14px}
+nav.tabs,nav.tabs a,.navbtn,.search input,.filters select,.filters input,.dbtn,.act,dialog button,dialog input:not([type=radio]),dialog .seg label,.wfgrid select,.seeall,.morel>summary{border-radius:999px}
+/* every tap target at least 44 x 44 */
+nav.tabs a,.navbtn,.search input,.filters select,.filters input,.dbtn,.act,dialog button,dialog input:not([type=radio]),dialog .seg label,.wfgrid select,.ctabs button,.seeall,.morel>summary{min-height:44px;box-sizing:border-box}
+nav.tabs a{display:inline-flex;align-items:center;padding:0 16px}
+.navbtn{min-width:44px}
+.dbtn,.act,dialog button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px}
+.dbtn.ic{width:44px;padding:0}.dbtn.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crumb{display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px}
+label.chk{display:flex;gap:12px;align-items:center;min-height:44px;margin-top:8px;cursor:pointer}
+label.chk input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+/* everything but the primary is quiet: no colour */
+.act{color:var(--ink);background:rgba(10,30,70,.55);border-color:var(--rule)}
+.dbtn.on{color:var(--ink);border-color:var(--rule);box-shadow:none}
+button.primary{background:var(--acc);color:#03121f;border-color:var(--acc);font-weight:700}
+/* the one primary: solid, same spot on every screen */
+.dbtn.pri{position:fixed;right:max(28px,calc((100vw - 1240px) / 2 + 28px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:55;min-height:56px;background:var(--acc);color:#03121f;border-color:var(--acc);font-weight:700;font-size:13px;padding:0 28px;box-shadow:0 10px 30px rgba(0,0,0,.55),var(--glow)}
+body.haspri main.wrap{padding-bottom:120px}
+.dbtn.pri:hover{color:#03121f;filter:brightness(1.08)}
+.seeall,.morel>summary{display:inline-flex;align-items:center;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid var(--rule);padding:0 18px;margin:4px 22px 16px;cursor:pointer;list-style:none}
+.morel>summary::-webkit-details-marker{display:none}
+.morel>summary::after{content:"▾";margin-left:8px}.morel[open]>summary::after{content:"▴"}
+.wfgrid .morel>summary{margin:14px 0 0}.wfgrid .morel .wfl{margin-top:12px}
+.morel.inline{position:relative}.morel.inline>summary{margin:0}
+.morel.inline .menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:grid;gap:8px;padding:12px;min-width:220px;background:rgba(8,22,50,.95);border:1px solid var(--rule);border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.morel.inline .menu .dbtn{justify-content:flex-start}
+/* grouped cards get room: 20 between groups, 20 inside */
+.wfgrid{gap:20px}.wfgrid .pad{padding:20px}.wfl{gap:14px}
+/* the key number leads */
+.big{font-size:44px;line-height:1.05}.big small{font-size:.5em}
+.side .big{font-size:40px}
+.dossier .tags>a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+@media (max-width:640px){
+  .big,.side .big{font-size:36px}
+  .dbtn.pri{left:16px;right:16px}
+  .cal-bar h2{flex-basis:100%}
+}
+@media (max-width:400px){nav.tabs{overflow-x:auto;scrollbar-width:none}nav.tabs a{padding:0 10px;font-size:11px;letter-spacing:.04em}}
 </style>
 </head>
 <body>
@@ -419,6 +464,7 @@ dialog .kv2 dd{margin:0;overflow-wrap:anywhere}
 </div></header>
 <main class="wrap" id="app"></main>
 <footer class="wrap" id="foot"></footer>
+<div id="prislot"></div>
 <div class="pop" id="pop" role="tooltip" aria-hidden="true"></div>
 <dialog id="dlg" class="card" aria-labelledby="dlg-h"></dialog>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -747,7 +793,7 @@ function queue() {
   ];
   return `<div class="card">${G.map(([title, col, items], i) => `<details class="grp" ${i === 0 || (i === 1 && items.length <= 8) ? 'open' : ''}>
     <summary><span class="lamp" style="background:${col}"></span>${title}<span class="cnt">${items.length}</span></summary>
-    ${items.length ? `<ul class="q">${items.map(x => `<li><span>${x.cid ? link(x.cid, x.name) : x.href ? `<a href="${x.href}">${esc(x.name)}</a>` : esc(x.name)}</span><span class="what">${esc(x.what)}</span></li>`).join('')}</ul>` : '<p class="empty" style="padding:0 16px 12px">Nothing here.</p>'}
+    ${items.length ? `<ul class="q">${items.map((x, j) => `<li${j >= 4 ? ' class="xtra" hidden' : ''}><span>${x.cid ? link(x.cid, x.name) : x.href ? `<a href="${x.href}">${esc(x.name)}</a>` : esc(x.name)}</span><span class="what">${esc(x.what)}</span></li>`).join('')}</ul>${items.length > 4 ? `<button class="seeall" data-seeall aria-expanded="false">See all ${items.length}</button>` : ''}` : '<p class="empty" style="padding:0 16px 12px">Nothing here.</p>'}
   </details>`).join('')}</div>`;
 }
 function meter(c) {
@@ -863,7 +909,8 @@ function clientView(cid, tab) {
       <div class="card fig"><span class="lab">Not yet in Workday</span><span class="big tnum" style="${c.workday_backlog ? 'color:var(--red)' : ''}">${fmt(c.workday_backlog)}<small>h</small></span><span class="small mute">Zoho is missing ${fmt(c.zoho_backlog)} h</span></div>
     </div>
     ${c.card_mismatch ? `<p class="small" style="color:var(--amb);margin:0 0 12px">${esc(c.card_mismatch)}. The ledger is the record; ask Claude to update the card.</p>` : ''}
-    ${LIVE ? `<div class="wfrow" aria-label="Workflows for ${esc(c.name)}"><span class="lab">Run with Claude</span>${wfBtn('process-session', c.client_id, 'Process latest meeting')}${wfBtn('client', c.client_id, 'Prep next session', 'prep')}${wfBtn('client', c.client_id, 'Draft check-in email', 'check-in')}${wfBtn('client', c.client_id, 'Drift check', 'drift')}${c.sessions_held ? '' : wfBtn('pre-discovery', c.client_id, 'Pre-discovery brief')}${wfBtn('wrap-up', c.client_id, 'Wrap-up')}${wfBtn('final-report', c.client_id, 'Final report')}</div>` : ''}
+    ${LIVE ? `<div class="wfrow" aria-label="Workflows for ${esc(c.name)}"><span class="lab">Run with Claude</span>${wfBtn('client', c.client_id, 'Prep next session', 'prep')}${wfBtn('client', c.client_id, 'Draft check-in email', 'check-in')}${confirmOf(c) || (c.unlogged_recordings || []).length || !c.active ? wfBtn('process-session', c.client_id, 'Process latest meeting') : ''}
+      <details class="morel inline"><summary>More</summary><div class="menu">${wfBtn('client', c.client_id, 'Drift check', 'drift')}${c.sessions_held ? '' : wfBtn('pre-discovery', c.client_id, 'Pre-discovery brief')}${wfBtn('wrap-up', c.client_id, 'Wrap-up')}${wfBtn('final-report', c.client_id, 'Final report')}</div></details></div>` : ''}
     <div class="ctabs" role="tablist" aria-label="Client sections">${CT.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-tab="${k}">${l}</button>`).join('')}</div>
     <div role="tabpanel" aria-labelledby="tab-${tab}">${{overview: cOverview, next: cNext, history: cHistory, hours: cHours, card: cCard}[tab](c)}</div>`;
   const tl = app.querySelector('.ctabs');
@@ -875,7 +922,7 @@ let focusTab = false;
 function cOverview(c) {
   const where = c.card.find(s => /^where things stand/i.test(s.title));
   const who = c.card.find(s => /^who they are/i.test(s.title));
-  const recent = EVENTS.filter(e => e.cid === c.client_id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const recent = EVENTS.filter(e => e.cid === c.client_id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
   return `<div class="two"><div class="card pad">${where ? `<h3 style="margin-bottom:8px">Where things stand</h3>${md(where.md)}` : who ? `<h3 style="margin-bottom:8px">Who they are</h3>${md(who.md)}` : c.summary ? `<p>${esc(c.summary)}</p>` : '<p class="empty">No summary on the client card yet.</p>'}</div>
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="card pad"><dl class="kv">${c.waiting_on ? `<dt>Open item</dt><dd>${esc(c.waiting_on)}</dd>` : ''}${c.status_note ? `<dt>Note</dt><dd>${esc(c.status_note)}</dd>` : ''}<dt>Email</dt><dd class="small" style="word-break:break-all">${esc(c.emails.split(';').join(', ')) || '<span class="mute">n/a</span>'}</dd>${c.flags.length ? `<dt>Flags</dt><dd>${c.flags.map(f => tag(f, /over|passed/.test(f) ? 'red' : 'amb')).join(' ')}</dd>` : ''}</dl></div>
@@ -995,6 +1042,7 @@ function route() {
   document.querySelectorAll('nav.tabs a').forEach(a => a.dataset.v === v && !h.startsWith('client-') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (key !== lastView) scrollTo(0, 0);
   lastView = key;
+  DESK.primaryFor(h.startsWith('client-') ? 'client' : v, h);
 }
 if (D) {
   document.getElementById('brand').innerHTML = `<b>${esc(D.org || 'SBAIC')}</b> // Client Ops`;
@@ -1015,6 +1063,8 @@ if (D) {
   if (D.last_autorun) asof.insertAdjacentHTML('beforeend', ` <span class="small" title="The after-meeting sweep">· auto-run ${esc(dlabel(D.last_autorun.slice(0, 10)))} ${esc(D.last_autorun.slice(11))}</span>`);
   if (LIVE) document.getElementById('foot').textContent = `Live from ${D.root || 'your SBAIC folder'}. Changes you stage wait in Review until you apply them.`;
   addEventListener('hashchange', route);
+  document.addEventListener('click', e => { const b = e.target.closest('[data-seeall]'); if (!b) return; const open = b.getAttribute('aria-expanded') !== 'true';
+    b.previousElementSibling.querySelectorAll('li.xtra').forEach(li => li.hidden = !open); b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Show fewer' : `See all ${b.previousElementSibling.children.length}`; });
   route();
   // left open past midnight: redraw for the new day
   setInterval(() => { if (iso(new Date()) !== today) location.reload(); }, 60000);
@@ -1062,7 +1112,7 @@ const DESK = (() => {
     a.id = new Date().toISOString().replace(/[:.]/g, '-') + '_' + a.client_id + '_' + a.kind; a.created = new Date().toISOString();
     await desk.fs.mkdir(SD(), {recursive: true});
     await desk.fs.writeFile(P(SD(), a.id + '.json'), JSON.stringify(a, null, 2), 'utf8');
-    await log(a, 'staged'); await count();
+    await log(a, 'staged'); await count(); ctx.route();
   }
   async function moveTo(a, sub) { await desk.fs.mkdir(P(SD(), sub), {recursive: true}); await desk.fs.rename(P(SD(), a.id + '.json'), P(SD(), sub, a.id + '.json')); }
   async function apply(a) {
@@ -1105,8 +1155,8 @@ const DESK = (() => {
   async function chrome() {
     const bar = document.getElementById('deskbar'); if (!bar) return;
     let html = '';
-    if (live) html = `<button class="dbtn" data-desk="refresh" title="Re-read your files">Refresh</button><a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn" data-desk="settings">Settings</button>`;
-    else if (desk && desk.fs && desk.permissions) html = `<button class="dbtn on" data-desk="enable">Turn on live mode</button>` + (root ? `<button class="dbtn" data-desk="settings">Settings</button>` : '');
+    if (live) html = `<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn ic" data-desk="refresh" title="Refresh: re-read your files" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>`;
+    else if (desk && desk.fs && desk.permissions) html = `<button class="dbtn on" data-desk="enable">Turn on live mode</button>` + (root ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '');
     else if (desk && desk.install) { let st = 'unavailable'; try { st = await desk.install.state(); } catch (e) {} if (st === 'available') html = `<button class="dbtn on" data-desk="install">Install as app</button>`; }
     if (note) html += `<span class="desknote${warn ? ' warn' : ''}">${E(note)}</span>`;
     bar.innerHTML = html; bar.hidden = !html;
@@ -1181,12 +1231,12 @@ const DESK = (() => {
   async function reviewView(app) {
     if (!live) { app.innerHTML = '<section><p class="empty">Review works in the Client Desk app with live mode on.</p></section>'; return; }
     app.innerHTML = '<section><div class="sec-h"><h2>Review</h2><p>Loading…</p></div></section>';
-    const list = await staged(); if (location.hash !== '#review') return;
+    const list = await staged(); if (location.hash !== '#review') return; primaryFor('review');
     const card = a => `<div class="card rv" data-id="${E(a.id)}"><div class="hd"><strong>${E(a.summary)}</strong><a href="#client-${E(a.client_id)}" class="small">${E(a.client)}</a><span class="small mute">staged ${E(new Date(a.created).toLocaleString())}</span></div>
       <code>${a.commands.map(c => 'sbaic ' + c.map(x => /\s|^$/.test(x) ? JSON.stringify(x) : x).join(' ')).map(E).join('\n')}</code>
-      <div class="btns"><button class="dbtn on" data-rv="apply">Apply</button><button class="dbtn" data-rv="discard">Discard</button></div><div class="err" hidden></div></div>`;
+      <div class="btns"><button class="dbtn" data-rv="apply">Apply</button><button class="dbtn" data-rv="discard">Discard</button></div><div class="err" hidden></div></div>`;
     app.innerHTML = `<section><div class="sec-h"><h2>Review</h2><p>${list.length ? `${list.length} change${list.length === 1 ? '' : 's'} waiting. Each one runs the plugin command shown, then refreshes.` : 'Nothing waiting. Changes you stage from the calendar or a client page land here.'}</p>
-      ${list.length > 1 ? '<button class="dbtn on" data-rv="all" style="margin-left:auto">Apply all</button>' : ''}</div>${list.map(card).join('')}</section>`;
+      ${list.length ? '<button data-rv="all" hidden>Apply all</button>' : ''}</div>${list.map(card).join('')}</section>`;
     app.onclick = async e => {
       const b = e.target.closest('[data-rv]'); if (!b) return;
       const todo = b.dataset.rv === 'all' ? list : [list.find(a => a.id === b.closest('.rv').dataset.id)];
@@ -1264,20 +1314,25 @@ const DESK = (() => {
         <div class="card pad"><h3>After each meeting</h3>
           <p class="small">Auto-run checks every 30 minutes. One hour after a meeting ends it files the Teams recording, stages the session log with the recorded minutes for Review, files new transcripts and refreshes this desk. A session that is already logged is never logged twice.</p>
           <dl class="kv2"><dt>Status</dt><dd id="schedst">Checking…</dd><dt>Last run</dt><dd>${E(D.last_autorun || 'Not yet')}</dd></dl>
-          <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="schedcl"> Also run Claude to process meetings that have a transcript (briefs and Next Steps, drafts only)</label>
-          <div class="btns" style="margin-top:12px"><button class="dbtn on" data-run="sched-on">Turn on</button><button class="dbtn" data-run="sched-off">Turn off</button><button class="dbtn" data-q="autorun">Run it now</button></div></div>
+          <label class="small chk"><input type="checkbox" id="schedcl"> Also run Claude to process meetings that have a transcript (briefs and Next Steps, drafts only)</label>
+          <div class="btns" style="margin-top:12px"><button data-run="sched-on" hidden>Turn on</button><button class="dbtn" data-run="sched-off" hidden>Turn off auto-run</button><button class="dbtn" data-q="autorun">Run the sweep now</button></div></div>
         <div class="card pad"><h3>Desk tasks</h3><p class="small mute">The plugin script, runs in seconds.</p>
-          <ul class="wfl">${QUICK.map(([k, l, d]) => `<li><button class="dbtn" data-q="${k}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></div>
+          <ul class="wfl">${QUICK.slice(0, 4).map(([k, l, d]) => `<li><button class="dbtn" data-q="${k}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul>
+          <details class="morel"><summary>More</summary><ul class="wfl">${QUICK.slice(4).map(([k, l, d]) => `<li><button class="dbtn" data-q="${k}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></details></div>
         <div class="card pad"><h3>Claude workflows</h3><p class="small mute">Runs Claude Code on this PC with your plugin. It drafts and files; it never sends, books or enters hours.</p>
           <div class="fields" style="margin:10px 0"><label>Client <select id="wfc">${opt}</select></label></div>
           <ul class="wfl">
             <li><button class="dbtn" data-cw="process-session">Process latest meeting</button><span class="small mute">Analysis, client brief, claim check, Next Steps, follow-up draft.</span></li>
             <li><button class="dbtn" data-cw="client" data-a="prep">Prep next session</button><span class="small mute">Agenda and talking points from the card and last brief.</span></li>
             <li><button class="dbtn" data-cw="client" data-a="check-in">Draft check-in email</button><span class="small mute">Saved to outbox/ for you to send.</span></li>
-            <li><button class="dbtn" data-cw="pre-discovery">Pre-discovery brief</button><span class="small mute">From the intake survey and public info.</span></li>
             <li><button class="dbtn" data-cw="wrap-up">Wrap-up</button><span class="small mute">Recap and closing email draft.</span></li>
           </ul>
-          <ul class="wfl" style="border-top:1px solid var(--rule);margin-top:10px;padding-top:10px">${CLAUDE.map(([k, l, d, a], i) => `<li><button class="dbtn" data-cg="${i}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></div>
+          <details class="morel"><summary>More for this client</summary><ul class="wfl">
+            <li><button class="dbtn" data-cw="pre-discovery">Pre-discovery brief</button><span class="small mute">From the intake survey and public info.</span></li>
+            <li><button class="dbtn" data-cw="client" data-a="drift">Drift check</button><span class="small mute">Has the engagement drifted from what was agreed?</span></li>
+            <li><button class="dbtn" data-cw="final-report">Final report</button><span class="small mute">Report from the ledger; sets the phase to Closed.</span></li>
+          </ul></details>
+          <h3 style="margin:22px 0 10px;padding-top:18px;border-top:1px solid var(--rule)">All clients</h3><ul class="wfl">${CLAUDE.map(([k, l, d, a], i) => `<li><button class="dbtn" data-cg="${i}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></div>
       </div></section>
       <section><div class="sec-h"><h3>Runs</h3><p>Output appears here while it runs. Claude replies are also saved in reports/runs.</p></div><div id="jobs"></div>
       <div id="runlist"></div></section>`;
@@ -1290,12 +1345,48 @@ const DESK = (() => {
       if (b.dataset.cg) { const [k, l, , a] = CLAUDE[+b.dataset.cg]; startWorkflow(k, a, l); return; }
       if (b.dataset.run) { schedCache = null; const on = b.dataset.run === 'sched-on';
         await runJob(on ? 'Turn on auto-run' : 'Turn off auto-run', ['schedule', on ? 'on' : 'off', ...(on && document.getElementById('schedcl').checked ? ['--claude'] : [])], 'Windows Task Scheduler');
-        schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; }); }
+        schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; primaryFor('run'); }); }
     };
+  }
+
+  /* ----- the one primary button per screen ----- */
+  let priTok = 0, priRun = null;
+  function setPri(p) {
+    const el = document.getElementById('prislot'); if (!el) return;
+    priRun = p && p.run || null;
+    el.innerHTML = !p ? '' : p.href ? `<a class="dbtn pri" href="${E(p.href)}">${E(p.label)}</a>` : `<button class="dbtn pri" data-pri>${E(p.label)}</button>`;
+    document.body.classList.toggle('haspri', !!p);
+  }
+  async function primaryFor(view, h) {
+    const tok = ++priTok;
+    if (!live) return setPri(null);
+    let p = null;
+    const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const logOf = e => ({label: `Log ${ctx.byId[e.cid].name.split(' ')[0]}, ${ctx.dlabel(e.date)}`, run: () => openSession(e.cid, e.rec ? {...e.rec, date: e.date} : null)});
+    if (view === 'overview') {
+      const n = (await staged()).length;
+      const due = ctx.EVENTS.filter(e => e.kind === 'confirm' || (e.kind === 'rec' && e.date >= cut)).sort((a, b) => b.date.localeCompare(a.date));
+      p = n ? {label: `Review ${n} change${n === 1 ? '' : 's'}`, href: '#review'} : due.length ? logOf(due[0]) : null;
+    } else if (view === 'client') {
+      const cid = h.slice(7).split('/')[0], c = ctx.byId[cid];
+      if (c) { const e = ctx.EVENTS.filter(x => x.cid === cid && (x.kind === 'confirm' || x.kind === 'rec')).sort((a, b) => b.date.localeCompare(a.date))[0];
+        p = e ? logOf(e) : c.active ? {label: 'Process latest meeting', run: () => startWorkflow('process-session', [cid], c.name + ': Process latest meeting')} : null; }
+    } else if (view === 'review') {
+      const n = (await staged()).length;
+      if (n) p = {label: n === 1 ? 'Apply this change' : `Apply all ${n}`, run: () => { const b = document.querySelector('[data-rv=all]'); b && b.click(); }};
+    } else if (view === 'run') {
+      const st = await schedState();
+      p = /^On/.test(st) ? {label: 'Run the sweep now', run: () => { const b = document.querySelector('[data-q=autorun]'); b && b.click(); }}
+        : {label: 'Turn on auto-run', run: () => { const b = document.querySelector('[data-run=sched-on]'); b && b.click(); }};
+      const rn = document.querySelector('.wfgrid [data-q=autorun]'); if (rn) rn.hidden = /^On/.test(st);
+      const off = document.querySelector('[data-run=sched-off]'); if (off) off.hidden = !/^On/.test(st);
+    }
+    if (tok === priTok) setPri(p);
   }
 
   /* ----- clicks anywhere ----- */
   document.addEventListener('click', async e => {
+    if (e.target.closest('[data-pri]') && priRun) { e.preventDefault(); priRun(); return; }
     const a = e.target.closest('[data-act]'); if (a && live) { e.preventDefault(); openSession(a.dataset.cid, a.dataset.date ? {date: a.dataset.date, start: a.dataset.start, min: +a.dataset.min || null} : null); return; }
     const wf = e.target.closest('[data-wf]'); if (wf && live) { e.preventDefault(); const c = ctx.byId[wf.dataset.cid];
       startWorkflow(wf.dataset.wf, wf.dataset.cid ? [wf.dataset.cid, ...(wf.dataset.args ? wf.dataset.args.split(' ') : [])] : [], (c ? c.name + ': ' : '') + wf.textContent.trim()); return; }
@@ -1307,7 +1398,7 @@ const DESK = (() => {
     else if (w === 'install') { try { await desk.install.request(); } catch (x) {} }
     else if (w === 'enable') { try { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') location.reload(); else flash('Live mode needs full access. The page stays a snapshot.', true); } catch (x) { flash('Could not turn on live mode here.', true); } }
   });
-  return {start, chrome, reviewView, runView, bind: c => { ctx = c; }};
+  return {start, chrome, reviewView, runView, primaryFor, bind: c => { ctx = c; }};
 })();
 
 (async () => {
