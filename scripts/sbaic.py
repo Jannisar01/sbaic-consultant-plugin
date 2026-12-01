@@ -559,9 +559,43 @@ def mp4_minutes(path: Path) -> float | None:
                         else:
                             fh.read(8); scale = int.from_bytes(fh.read(4), "big"); dur = int.from_bytes(fh.read(4), "big")
                         return round(dur / scale / 60, 1) if scale else None
-    except (OSError, IndexError):
+    except (OSError, IndexError, ValueError):
         return None
     return None
+
+
+def cloud_only(path: Path) -> bool:
+    """True for a OneDrive file that is not downloaded; reading it would pull the whole video."""
+    try:
+        a = getattr(path.stat(), "st_file_attributes", 0)
+    except OSError:
+        return True
+    return bool(a & (0x400000 | 0x40000 | 0x1000))  # recall on data access, recall on open, offline
+
+
+def rec_minutes(root: Path, path: Path) -> float | None:
+    """mp4_minutes with a cache in .sbaic/rec_minutes.json; skips files that are only in the cloud."""
+    cf = root / ".sbaic" / "rec_minutes.json"
+    try:
+        cache = json.loads(cf.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    try:
+        key = f"{path.name}|{path.stat().st_size}"
+    except OSError:
+        return None
+    if key in cache:
+        return cache[key]
+    if cloud_only(path):
+        return None
+    m = mp4_minutes(path)
+    if m:
+        cache[key] = m
+        try:
+            cf.write_text(json.dumps(cache, indent=1), encoding="utf-8")
+        except OSError:
+            pass
+    return m
 
 
 def client_keys(c: dict) -> set:
@@ -788,7 +822,7 @@ def cmd_autorun(args):
         d = dt.date.fromisoformat(date)
         if (now.date() - d).days > look:
             continue
-        mins = sum(m for m in (mp4_minutes(r["path"]) for r in rs) if m)
+        mins = sum(m for m in (rec_minutes(root, r["path"]) for r in rs) if m)
         start = dt.datetime.fromisoformat(f"{date}T{rs[0]['start']}")
         if now < start + dt.timedelta(minutes=(mins or 60) + delay):
             lines.append(f"  later: {by_id[cid]['name']} {date} (runs {delay:g} min after the meeting ends)")

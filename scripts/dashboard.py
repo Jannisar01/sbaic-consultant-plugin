@@ -259,8 +259,9 @@ def collect(root: Path, links: bool = True) -> dict:
         c["recordings"] = [{"date": d, "start": rs[0]["start"], "parts": len(rs)} for d, rs in sorted(days.items())]
         near = lambda d: [x for x in sess_all.get(c["client_id"], []) if x["date"][:10] and abs((dt.date.fromisoformat(x["date"][:10]) - dt.date.fromisoformat(d)).days) <= 1]
         c["unlogged_recordings"] = [x for x in c["recordings"] if not near(x["date"])]
-        for x in c["unlogged_recordings"]:  # length from the files, for the log dialog
-            mins = [S.mp4_minutes(r["path"]) for r in days[x["date"]]]
+        for x in c["unlogged_recordings"]:  # length from the files (cached, recent only), for the log dialog
+            recent = (dt.date.today() - dt.date.fromisoformat(x["date"])).days <= 30
+            mins = [S.rec_minutes(root, r["path"]) for r in days[x["date"]]] if recent else []
             x["min"] = round(sum(m for m in mins if m)) or None
         c["noshow_with_recording"] = [x["date"] for x in c["recordings"] if near(x["date"]) and all(y["no_show"] == "yes" for y in near(x["date"]))]
         if c["unlogged_recordings"]:
