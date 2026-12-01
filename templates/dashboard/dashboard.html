@@ -376,6 +376,39 @@ footer.wrap{padding-top:8px;padding-bottom:32px}
 .dbtn .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--amb);color:#1a1000;font-weight:700}
 .act{margin-top:10px;color:var(--amb);border-color:rgba(255,181,71,.5);background:var(--ambbg)}
 .desknote{font:11.5px var(--mono);color:var(--mute);max-width:420px}
+.live.off{color:var(--amb)}.live.off i{background:var(--amb);box-shadow:none;animation:none}
+#setup{margin-top:18px}#setup:empty{display:none}
+.setup{padding:18px 20px;border-left:3px solid var(--amb)}.setup.connecting{border-left-color:var(--acc)}.setup.mini{padding:10px 16px}
+dialog .setup{border:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}dialog .setup::before,dialog .setup::after{display:none}
+.setup .sh{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.setup .sh>div{flex:1 1 260px;min-width:0}.setup .sh p{margin:4px 0 0}
+.sdot{width:12px;height:12px;border-radius:50%;background:var(--amb);flex:none}.sdot.spin{background:none;border:2px solid var(--acc);border-right-color:transparent;animation:spin .9s linear infinite}
+.ssteps{list-style:none;margin:14px 0 6px;padding:0;display:grid;gap:8px}
+.ssteps li{display:grid;grid-template-columns:20px minmax(110px,max-content) 1fr;gap:4px 10px;font-size:13px;align-items:baseline}
+.ssteps li::before{content:"✓";color:var(--grn);font-weight:700}.ssteps li.bad::before{content:"✕";color:var(--red)}.ssteps li.todo::before{content:"○";color:var(--mute)}
+.ssteps li span{color:var(--mute)}.ssteps .fix{grid-column:2/-1;color:var(--ink);font-weight:600}
+.linkb{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer;min-height:0}
+.dbtn.busy{opacity:.75;pointer-events:none}.dbtn.busy::before{content:"";width:12px;height:12px;margin-right:8px;display:inline-block;vertical-align:-1px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-30px);opacity:0;visibility:hidden;transition:transform .25s ease,opacity .25s ease,visibility 0s .25s;z-index:80;max-width:min(560px,calc(100vw - 32px));padding:10px 18px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .25s ease;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .25s ease,opacity .25s ease}#toast.bad{background:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}.sdot.spin,.dbtn.busy::before,.dk-spin{animation:none}}
+#rundock{position:fixed;left:max(16px,calc((100vw - 1240px) / 2 + 16px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:56;width:min(380px,calc(100vw - 32px));max-height:min(60vh,520px);overflow:auto;padding:0;border-radius:16px;background:rgb(var(--deep-rgb) / .97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rule);box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--ink)}
+#rundock .dk-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:12px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;position:sticky;top:0;background:inherit}
+#rundock .dk-h span:not(.dk-ic){flex:1;color:var(--mute)}#rundock.min .dk-job{display:none}
+.dk-job{padding:12px 14px;border-bottom:1px solid var(--rule)}.dk-job:last-child{border-bottom:0}
+.dk-t{display:flex;gap:10px;align-items:center}.dk-job.compact{padding:9px 14px}.dk-job.compact .dk-t b{font-weight:500}.dk-st{font-size:12px;color:var(--mute)}.dk-t b{flex:1;min-width:0;font-size:13.5px}.dk-t .tnum{font:12px var(--mono);color:var(--mute)}
+.dk-ic{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:800}
+.dk-spin{border:2px solid var(--acc);border-right-color:transparent;animation:spin .8s linear infinite}
+.done .dk-ic{background:var(--grnbg);color:var(--grn)}.failed .dk-ic,.stopped .dk-ic{background:var(--redbg);color:var(--red)}.window .dk-ic{background:var(--accbg);color:var(--acc)}
+.dk-l{margin:6px 0 0 28px;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.failed .dk-l{color:var(--ink)}
+.dk-fix{margin:6px 0 0 28px;font-size:12.5px;font-weight:600}
+.dk-steps{margin:8px 0 0 28px;padding:0;list-style:none;font-size:12px;color:var(--mute);display:grid;gap:3px}.dk-steps li:last-child{color:var(--ink)}
+.dk-files{margin:6px 0 0 28px;font-size:12.5px}.dk-files code{font-size:11.5px}
+.dk-b{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0 28px}.dk-b .dbtn{min-height:34px;padding:0 12px;font-size:12px}
+.dk-log{margin:10px 0 0;max-height:240px;overflow:auto;white-space:pre-wrap;font:11.5px/1.5 var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+body.hasdock main.wrap{padding-bottom:calc(var(--dockh,0px) + 48px)}
+.dk-job.done .dk-b,.dk-job.window .dk-b{margin-top:6px}
+@media (max-width:640px){body.hasdock main.wrap{padding-bottom:calc(var(--dockh,0px) + 130px)}#rundock{left:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+.job .dk-steps,.job .dk-l,.job .dk-fix,.job .dk-files{margin-left:0}
 .desknote.warn{color:var(--amb)}
 button.primary{background:var(--accbg);color:var(--acc);border-color:rgb(var(--acc-rgb) / .55)}
 dialog#dlg{max-width:min(520px,calc(100vw - 32px));width:100%;padding:26px 28px;color:var(--ink);background:rgb(var(--deep-rgb) / .92)}
@@ -519,9 +552,12 @@ dialog textarea{font:14px/1.5 Inter,system-ui,sans-serif;color:var(--ink);backgr
   <label class="skin" title="Theme"><span class="sr">Theme</span><select id="skin" aria-label="Theme"><option value="tactical">Tactical</option><option value="daylight">Daylight</option><option value="volt">Volt</option><option value="paper">Paper</option><option value="contrast">High contrast</option></select></label>
   <div class="deskbar" id="deskbar" hidden></div>
 </div></header>
+<div class="wrap" id="setup" aria-live="polite"><div class="setup card connecting"><div class="sh"><span class="sdot spin" aria-hidden="true"></span><div><strong>Connecting to your SBAIC folder…</strong><p class="small" id="setupmsg">Checking whether this is the Client Desk app.</p></div></div></div></div>
 <main class="wrap" id="app"></main>
 <footer class="wrap" id="foot"></footer>
 <div id="prislot"></div>
+<div id="rundock" aria-label="Runs" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div class="pop" id="pop" role="tooltip" aria-hidden="true"></div>
 <dialog id="dlg" class="card" aria-labelledby="dlg-h"></dialog>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -1133,7 +1169,7 @@ if (D) {
   // left open past midnight: redraw for the new day
   const endedSig = () => C.map(c => over(bkOf(c)) ? 1 : 0).join('');
   const sig0 = endedSig();
-  setInterval(() => { if ((iso(new Date()) !== today || endedSig() !== sig0) && !document.querySelector('dialog[open]')) location.reload(); }, 60000);
+  setInterval(() => { if ((iso(new Date()) !== today || endedSig() !== sig0) && !document.querySelector('dialog[open]') && !DESK.busy()) location.reload(); }, 60000);
 }
 }
 </script>
@@ -1141,24 +1177,53 @@ if (D) {
 /* Client Desk desktop app: live files, staged actions, review. Only active in the
    Claude desktop app with full access; everywhere else the page is a read-only snapshot. */
 const DESK = (() => {
-  let desk = null, root = '', script = '', py = null, ctx = null, note = '', warn = false, live = false;
+  let desk = null, root = '', script = '', py = null, ctx = null, note = '', warn = false, live = false, plat = '', home = '';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  /* Why the desk is or isn't live: one record, shown in the setup card, the dialogs and .sbaic/desk_diag.json */
+  const S = {mode: 'starting', install: '', steps: [], diag: {}};
+  const step = (key, label, ok, detail, fix) => { const i = S.steps.findIndex(x => x.key === key); const v = {key, label, ok, detail, fix: fix || ''}; if (i >= 0) S.steps[i] = v; else S.steps.push(v); };
+  const setStatus = m => { const el = document.getElementById('setupmsg'); if (el) el.textContent = m; };
   const ls = {get: (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const P = (...a) => a.join('/').replace(/\\/g, '/').replace(/\/+/g, '/');
-  const run = (cmd, args, cwd, onData) => new Promise(res => {
-    let out = '', err = '', done = false; const fin = r => { if (!done) { done = true; res(r); } };
+  const run = (cmd, args, cwd, onData, o = {}) => new Promise(res => {
+    let out = '', err = '', done = false, tm = 0; const fin = r => { if (!done) { done = true; clearTimeout(tm); res(r); } };
     let p; try { p = desk.childProcess.spawn(cmd, args, cwd ? {cwd} : {}); } catch (e) { return fin({code: -1, out, err: String(e && e.message || e)}); }
+    if (o.hold) o.hold.p = p;
+    if (o.timeout) tm = setTimeout(() => { p.kill().catch(() => {}); fin({code: -2, out, err: err + `\nNo answer after ${o.timeout / 1000} s.`}); }, o.timeout);
     p.stdout.on('data', d => { out += d; onData && onData(String(d)); }); p.stderr.on('data', d => { err += d; onData && onData(String(d)); });
     p.on('error', e => fin({code: -1, out, err: String(e && e.message || e)}));
     p.on('exit', code => setTimeout(() => fin({code, out, err}), 50));
   });
+  /* Python: the launcher, PATH, `where`, then the usual install folders. The Microsoft Store alias is skipped. */
   async function findPython() {
-    const saved = ls.get('sbaic.py', ''); const cands = [['py', ['-3']], ['python', []], ['python3', []]];
-    if (saved) cands.unshift(JSON.parse(saved));
-    for (const [cmd, pre] of cands) { const r = await run(cmd, [...pre, '--version']); if (r.code === 0 && /Python 3/.test(r.out + r.err)) { ls.set('sbaic.py', JSON.stringify([cmd, pre])); return {cmd, pre}; } }
+    const tried = []; S.diag.python_tried = tried;
+    const test = async (cmd, pre) => {
+      const r = await run(cmd, [...pre, '--version'], '', null, {timeout: 15000});
+      const line = (((r.out || '') + (r.err || '')).trim().split(/\r?\n/)[0] || '').slice(0, 160);
+      tried.push({cmd: [cmd, ...pre].join(' '), code: r.code, out: line});
+      return r.code === 0 && /Python 3\.\d+/.test(line) ? line : '';
+    };
+    const cands = []; try { const sv = ls.get('sbaic.py', ''); if (sv) cands.push(JSON.parse(sv)); } catch (e) {}
+    cands.push(['py', ['-3']], ['python', []], ['python3', []]);
+    if (plat === 'win32') {
+      try { const r = await desk.childProcess.exec('where python py', {timeout: 10000});
+        for (const l of (r.stdout || '').split(/\r?\n/)) { const f = l.trim(); if (f && !/WindowsApps/i.test(f)) cands.push([f.replace(/\\/g, '/'), /py\.exe$/i.test(f) ? ['-3'] : []]); }
+      } catch (e) { tried.push({cmd: 'where python py', code: -1, out: String(e && e.message || e).slice(0, 160)}); }
+      for (const base of [P(home, 'AppData', 'Local', 'Programs', 'Python'), 'C:/Program Files', 'C:/']) {
+        let ents = []; try { ents = await desk.fs.readdir(base); } catch (e) { continue; }
+        ents.filter(e => e.isDirectory && /^Python3\d+$/i.test(e.name)).map(e => e.name).sort((a, b) => b.localeCompare(a, undefined, {numeric: true}))
+          .forEach(n => cands.push([P(base, n, 'python.exe'), []]));
+      }
+    }
+    const seen = new Set();
+    for (const [cmd, pre] of cands) {
+      const k = cmd + ' ' + pre.join(' '); if (seen.has(k)) continue; seen.add(k);
+      const v = await test(cmd, pre); if (v) { ls.set('sbaic.py', JSON.stringify([cmd, pre])); return {cmd, pre, version: v}; }
+    }
     return null;
   }
-  const sbaic = (args, onData) => run(py.cmd, [...py.pre, script, '--root', root, ...args], root, onData);
+  const sbaic = (args, onData, o) => run(py.cmd, [...py.pre, script, '--root', root, ...args], root, onData, o);
   const csv = v => /[",\n]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
   async function log(a, status, detail) {
     const f = P(root, 'ledger', 'actions.csv');
@@ -1195,28 +1260,120 @@ const DESK = (() => {
     if (b) b.innerHTML = 'Review' + (n ? `<span class="n">${n}</span>` : '');
   }
 
-  /* ----- start: decide live or snapshot ----- */
-  async function start(d) {
-    desk = d;
-    if (!desk || !desk.fs || !desk.permissions) return null;
-    let st = 'unavailable'; try { st = await desk.permissions.state('full-access'); } catch (e) {}
-    if (st !== 'granted') { note = st === 'denied' ? 'Live mode is off: full access was declined.' : ''; return null; }
+  /* ----- start: decide live or snapshot, and record why ----- */
+  async function permState() { try { return await desk.permissions.state('full-access'); } catch (e) { S.diag.perm_err = String(e && e.message || e); return 'unavailable'; } }
+  async function writeDiag() {
+    if (!root || !desk || !desk.fs) return;
+    try { await desk.fs.mkdir(P(root, '.sbaic'), {recursive: true});
+      await desk.fs.writeFile(P(root, '.sbaic', 'desk_diag.json'), JSON.stringify({...S.diag, mode: S.mode, live, steps: S.steps}, null, 2), 'utf8'); } catch (e) {}
+  }
+  async function start(d, waited) {
+    desk = d; S.steps = []; live = false;
+    S.diag = {at: new Date().toISOString(), desktop_answer_ms: waited, has_desktop: !!d, has_fs: !!(d && d.fs), visible: document.visibilityState, ua: navigator.userAgent.slice(0, 160)};
+    if (!d) { S.mode = 'browser';
+      step('app', 'Client Desk app', false, 'This copy cannot reach your PC.', 'Open Client Desk from the Start menu. Not installed yet? Open this page in the Claude desktop app and choose Install as app.'); return null; }
+    try { plat = await d.os.platform(); } catch (e) {}
+    S.diag.platform = plat;
+    if (!d.fs) {
+      let st = 'unavailable'; try { st = await d.install.state(); } catch (e) {}
+      S.install = S.diag.install = st; S.mode = 'browser';
+      step('app', 'Client Desk app', false,
+        st === 'installed' ? 'It is installed on this PC, but this is the read-only copy inside Claude or a browser.' : st === 'available' ? 'Not installed on this PC yet.' : 'Desktop apps are not available in this view.',
+        st === 'installed' ? 'Open Client Desk from the Start menu or the taskbar. That window is the live one.' : st === 'available' ? 'Press Install as app, then open Client Desk.' : 'Open this page in the Claude desktop app on your PC.');
+      return null;
+    }
+    step('app', 'Client Desk app', true, 'Running in the app' + (plat === 'win32' ? ' on Windows' : plat === 'darwin' ? ' on macOS' : ''));
+    setStatus('Checking file access…');
+    let st = await permState(), tries = 0; S.diag.perm_first = st;
+    while (st === 'unavailable' && tries < 8) { setStatus(`Waiting for the Claude app to confirm access (${tries + 1} of 8)…`); await sleep(1500); tries++; st = await permState(); }
+    if (st === 'prompt' && document.visibilityState === 'visible') {
+      setStatus('Asking for file access. Choose Allow in the dialog.');
+      try { const r = await d.permissions.request(['full-access']); st = (r && r['full-access']) || st; S.diag.asked = true; } catch (e) { S.diag.ask_err = String(e && e.message || e); }
+    }
+    S.diag.perm = st; S.diag.perm_tries = tries;
+    if (st !== 'granted') {
+      S.mode = st === 'prompt' ? 'allow' : st === 'denied' ? 'denied' : 'waiting';
+      step('access', 'File access', false,
+        st === 'prompt' ? 'Not allowed yet. Each new version of Client Desk asks once.' : st === 'denied' ? "Set to Don't allow." : 'The Claude app has not confirmed access: it may still be signing in, or another organization is selected in it.',
+        st === 'prompt' ? 'Press Allow file access.' : st === 'denied' ? 'Press Open permissions and turn Full access on.' : 'Check the Claude desktop app is signed in to your usual organization, then press Try again.');
+      return null;
+    }
+    step('access', 'File access', true, 'Allowed');
+    let data = null;
     try {
-      root = ls.get('sbaic.root', '') || P(await desk.os.homedir(), 'SBAIC');
-      if (!await desk.fs.exists(P(root, '.sbaic', 'config.json'))) { note = `No SBAIC workspace at ${root}. Set the folder in Settings.`; warn = true; return null; }
+      home = (await d.os.homedir()).replace(/\\/g, '/');
+      setStatus('Looking for your SBAIC folder…');
+      const roots = [ls.get('sbaic.root', ''), P(home, 'SBAIC'), P(home, 'OneDrive', 'SBAIC'), P(home, 'Documents', 'SBAIC')].filter(Boolean);
+      root = '';
+      for (const r of roots) { if (await d.fs.exists(P(r, '.sbaic', 'config.json')).catch(() => false)) { root = r; break; } }
+      S.diag.roots_tried = roots;
+      if (!root) { root = roots[0]; S.mode = 'blocked';
+        step('folder', 'SBAIC folder', false, `No SBAIC workspace (a .sbaic/config.json) in ${roots.join(', ')}.`, 'Open Settings and enter the folder that holds your ledger.'); return null; }
+      step('folder', 'SBAIC folder', true, root); S.diag.root = root;
       const jf = P(root, 'reports', 'dashboard_data.json');
-      let prev = null; try { prev = JSON.parse(await desk.fs.readFile(jf, 'utf8')); } catch (e) {}
-      const guess = [ls.get('sbaic.script', ''), prev && prev.script, P(root, '_plugin_build', 'sbaic-consultant', 'scripts', 'sbaic.py')].filter(Boolean);
-      script = guess[0]; for (const g of guess) { if (await desk.fs.exists(g).catch(() => false)) { script = g; break; } }
-      py = await findPython();
-      if (!py) { note = 'Python 3 not found, so this shows the last saved data.'; warn = true; }
-      else if (!await desk.fs.exists(script)) { note = `Plugin script not found at ${script}. Set it in Settings.`; warn = true; py = null; }
-      else { const r = await sbaic(['dashboard']); if (r.code !== 0) { note = 'Refresh failed, showing the last saved data: ' + (r.err || r.out).trim().split('\n').pop(); warn = true; } }
-      const data = JSON.parse(await desk.fs.readFile(jf, 'utf8'));
-      data.root = root;
-      for (const c of data.clients) if (c.photo) { try { c.photo = 'data:image/jpeg;base64,' + await desk.fs.readFile(P(root, c.photo), 'base64'); } catch (e) { c.photo = ''; } }
-      live = !!py; return data;
-    } catch (e) { note = 'Could not read your SBAIC folder: ' + (e && (e.code || e.message) || e); warn = true; return null; }
+      let prev = null; try { prev = JSON.parse(await d.fs.readFile(jf, 'utf8')); } catch (e) {}
+      const guess = [ls.get('sbaic.script', ''), P(root, '_plugin_build', 'sbaic-consultant', 'scripts', 'sbaic.py'), prev && prev.script].filter(Boolean);
+      script = ''; for (const g of guess) { if (await d.fs.exists(g).catch(() => false)) { script = g; break; } }
+      S.diag.script_tried = guess; S.diag.script = script;
+      setStatus('Looking for Python…');
+      py = await findPython(); S.diag.python = py;
+      if (!py) step('python', 'Python 3', false, `Not found. Tried ${S.diag.python_tried.map(t => t.cmd).join(', ')}.`, 'Install Python 3 from python.org (tick "Add python.exe to PATH"), then press Try again.');
+      else step('python', 'Python 3', true, `${py.version} (${[py.cmd, ...py.pre].join(' ')})`);
+      if (!script) step('script', 'Plugin script', false, `sbaic.py not found in ${guess.join(', ')}.`, 'Open Settings and enter where sbaic.py is.');
+      else step('script', 'Plugin script', true, script);
+      if (py && script) {
+        setStatus('Refreshing your desk from the ledger…');
+        const t0 = Date.now(), r = await sbaic(['dashboard'], null, {timeout: 90000});
+        S.diag.refresh = {code: r.code, ms: Date.now() - t0, tail: (r.err || r.out || '').trim().split('\n').slice(-3).join(' | ').slice(0, 400)};
+        if (r.code === 0) { step('data', 'Live data', true, `Rebuilt from the ledger in ${((Date.now() - t0) / 1000).toFixed(1)} s`); live = true; }
+        else step('data', 'Live data', false, 'The refresh failed: ' + ((r.err || r.out).trim().split('\n').pop() || `exit ${r.code}`).slice(0, 200), 'Press Copy details and send them to Claude, or run sbaic.py dashboard in a terminal to see the error.');
+      }
+      try { data = JSON.parse(await d.fs.readFile(jf, 'utf8')); } catch (e) { step('data', 'Live data', false, 'No saved desk data yet.', 'Fix the steps above, then press Try again.'); }
+      if (data) { data.root = root;
+        for (const c of data.clients) if (c.photo) { try { c.photo = 'data:image/jpeg;base64,' + await d.fs.readFile(P(root, c.photo), 'base64'); } catch (e) { c.photo = ''; } } }
+    } catch (e) { S.mode = 'blocked'; step('folder', 'SBAIC folder', false, 'Could not read it: ' + (e && (e.message || e.code) || e), 'Check the folder in Settings, then press Try again.'); }
+    S.mode = live ? 'live' : 'blocked';
+    await writeDiag();
+    return data;
+  }
+  const isLive = () => live;
+
+  /* ----- setup card: what is missing and the one button that fixes it ----- */
+  function setupAction() {
+    if (S.mode === 'browser') return S.install === 'available' ? {k: 'install', label: 'Install as app'} : null;
+    if (S.mode === 'allow') return {k: 'allow', label: 'Allow file access'};
+    if (S.mode === 'denied') return {k: 'manage', label: 'Open permissions'};
+    if (S.mode === 'waiting') return {k: 'retry', label: 'Try again'};
+    if (S.mode === 'blocked') { const bad = S.steps.find(x => !x.ok); return bad && /folder|script/.test(bad.key) ? {k: 'settings', label: 'Open Settings'} : {k: 'retry', label: 'Try again'}; }
+    return null;
+  }
+  function setupHTML(head) {
+    const a = setupAction(), bad = S.steps.find(x => !x.ok);
+    const T = {browser: S.install === 'installed' ? 'This is the read-only copy' : S.install === 'available' ? 'Install Client Desk to run workflows' : 'Read-only copy',
+      allow: 'One step left: allow file access', denied: 'File access is turned off', waiting: 'Waiting for the Claude app', blocked: "Client Desk can't run workflows yet"}[S.mode] || 'Starting';
+    const L = S.mode === 'browser' ? (S.install === 'installed' ? 'Client Desk is installed on this PC. Open it from the Start menu to run workflows, log sessions and apply changes. This copy only shows the last saved data.' : 'Workflows, logging and Review run in the Client Desk app on your PC, where it can reach your SBAIC folder.')
+      : S.mode === 'allow' ? 'Client Desk needs to read your SBAIC folder and run the plugin on this PC. Windows asks once for each new version.'
+      : bad && bad.fix || '';
+    return `<div class="setup card"><div class="sh"><span class="sdot" aria-hidden="true"></span><div><strong>${E(head || T)}</strong><p class="small">${E(head ? T + '. ' + L : L)}</p></div>${a ? `<button class="dbtn on" data-setup="${a.k}">${E(a.label)}</button>` : ''}</div>
+      ${S.mode === 'browser' && !head ? '' : `<ol class="ssteps">${S.steps.map(x => `<li class="${x.ok ? 'ok' : 'bad'}"><b>${E(x.label)}</b><span>${E(x.detail)}</span>${!x.ok && x.fix ? `<div class="fix">${E(x.fix)}</div>` : ''}</li>`).join('')}</ol>`}
+      <p class="small mute" style="margin:6px 0 0">${S.mode === 'browser' ? '' : 'Details are saved to .sbaic/desk_diag.json. '}<button class="linkb" data-setup="copy">Copy details</button></p></div>`;
+  }
+  function drawSetup() {
+    const el = document.getElementById('setup'); if (!el) return;
+    if (live) { el.innerHTML = ''; return; }
+    el.innerHTML = S.mode === 'browser' ? setupHTML().replace('class="setup card"', 'class="setup card mini"') : setupHTML();
+  }
+  async function doSetup(k, btn) {
+    if (btn) btn.classList.add('busy');
+    try {
+      if (k === 'install') { const r = await desk.install.request(); if (r === 'installed') toast('Installed. Open Client Desk from the Start menu.'); else toast('Install did not finish: ' + r, true); }
+      else if (k === 'allow') { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') { toast('Allowed. Connecting…'); location.reload(); } else { S.mode = r['full-access'] === 'denied' ? 'denied' : S.mode; toast('File access was not allowed, so the desk stays read-only.', true); drawSetup(); primaryFor(curView); } }
+      else if (k === 'manage') { await desk.permissions.manage(); if (await permState() === 'granted') location.reload(); else toast('Full access is still off.', true); }
+      else if (k === 'retry') location.reload();
+      else if (k === 'settings') settings();
+      else if (k === 'copy') { await navigator.clipboard.writeText(JSON.stringify({...S.diag, mode: S.mode, steps: S.steps}, null, 2)); toast('Copied. Paste it to Claude.'); }
+    } catch (e) { toast((k === 'copy' ? 'Could not copy: ' : 'That did not work here: ') + (e && e.message || e), true); }
+    if (btn) btn.classList.remove('busy');
   }
 
   const ICON_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
@@ -1224,13 +1381,13 @@ const DESK = (() => {
   const REFRESH = '<button class="dbtn refresh" data-desk="refresh" title="Re-read your folder and ledger and recheck every meeting against the time now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Refresh</button>';
   async function chrome() {
     const bar = document.getElementById('deskbar'); if (!bar) return;
-    let html = '';
-    if (live) html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>`;
-    else if (desk && desk.fs && desk.permissions) html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn on" data-desk="enable">Turn on live mode</button>` + (root ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '');
-    else { let st = 'unavailable'; if (desk && desk.install) { try { st = await desk.install.state(); } catch (e) {} }
-      html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a>` + (st === 'available' ? `<button class="dbtn on" data-desk="install">Install as app</button>` : '') + `<button class="dbtn ic" data-desk="howto" title="Settings and live mode" aria-label="Settings">${ICON_S}</button>`; }
+    const canSet = live || (desk && desk.fs && S.steps.some(x => x.key === 'access' && x.ok));
+    let html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a>` + (canSet ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings">${ICON_S}</button>` : `<button class="dbtn ic" data-desk="howto" title="Why is this read-only?" aria-label="Status">${ICON_S}</button>`);
     if (note) html += `<span class="desknote${warn ? ' warn' : ''}">${E(note)}</span>`;
-    bar.innerHTML = html; bar.hidden = !html;
+    bar.innerHTML = html; bar.hidden = false;
+    const badge = document.querySelector('.brand .live');
+    if (badge) { badge.classList.toggle('off', !live); badge.lastChild.textContent = live ? 'LIVE' : 'READ-ONLY'; badge.title = live ? 'Connected to your SBAIC folder' : 'Showing the last saved data'; badge.removeAttribute('aria-hidden'); }
+    drawSetup(); restoreJobs(); drawDock();
     if (live) count();
   }
 
@@ -1276,27 +1433,21 @@ const DESK = (() => {
     };
     d.showModal();
   }
-  function flash(msg, bad) { const bar = document.getElementById('deskbar'); let n = bar.querySelector('.desknote'); if (!n) { n = document.createElement('span'); bar.appendChild(n); } n.className = 'desknote' + (bad ? ' warn' : ''); n.textContent = msg; }
+  function flash(msg, bad) { toast(msg, bad); }
 
-  /* ----- not live yet: how to turn it on ----- */
+  /* ----- not live: say exactly why, and offer the one fix ----- */
   function howTo(what) {
-    const d = dlg(), can = desk && desk.permissions, inst = desk && desk.install;
-    d.innerHTML = `<form method="dialog"><h3 id="dlg-h">${E(what || 'This runs in the Client Desk app')}</h3>
-      <p class="small" style="margin:8px 0 0">You are looking at a read-only copy. Buttons that change your files or run Claude work in the Client Desk app on your PC, where it can reach your SBAIC folder.</p>
-      <ol class="small steps"><li>Open this page's link in the <b>Claude desktop app</b> on your PC (not a browser tab or phone).</li>
-        <li>Press <b>Install as app</b> at the top of the page, then open <b>Client Desk</b> from your apps.</li>
-        <li>Press <b>Turn on live mode</b> and allow full access. It reads your SBAIC folder in your home folder; change it in Settings if yours is elsewhere.</li>
-        <li>The Workflows tab, Review, New client and every Log button then run for real. Nothing is sent or submitted without your press.</li></ol>
-      <div class="btns"><button type="button" data-x>Close</button>${inst ? '<button type="button" class="primary" data-i>Install as app</button>' : can ? '<button type="button" class="primary" data-l>Turn on live mode</button>' : ''}</div></form>`;
+    const d = dlg();
+    d.innerHTML = `<div>${setupHTML(what || 'Client Desk status').replace('<strong>', '<strong id="dlg-h">')}<div class="btns"><button type="button" data-x>Close</button></div></div>`;
     d.querySelector('[data-x]').onclick = () => d.close();
-    const i = d.querySelector('[data-i]'); if (i) i.onclick = async () => { try { await desk.install.request(); } catch (x) {} };
-    const l = d.querySelector('[data-l]'); if (l) l.onclick = async () => { try { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') location.reload(); } catch (x) {} };
     if (!d.open) d.showModal();
   }
+  let toastT = 0;
+  function toast(msg, bad) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = bad ? 'bad' : ''; }, bad ? 7000 : 4000); }
 
   /* ----- new client: application, Review, then Claude intake ----- */
   async function newClient() {
-    if (!live) return howTo('New client runs in the Client Desk app');
+    if (!live) return howTo('New client needs the live desk');
     let q = null; try { q = JSON.parse(await desk.fs.readFile(P(root, '.sbaic', 'config.json'), 'utf8')).intake_queue || null; } catch (e) {}
     const d = dlg();
     d.innerHTML = `<form method="dialog"><h3 id="dlg-h">New client</h3>
@@ -1358,7 +1509,7 @@ const DESK = (() => {
 
   /* ----- review view ----- */
   async function reviewView(app) {
-    if (!live) { app.innerHTML = '<section><div class="sec-h"><h2>Review</h2><p>Changes you stage from the calendar, a client page or New client wait here until you apply them.</p></div><div class="card pad"><p style="margin:0 0 12px">Review reads and applies changes in your SBAIC folder, so it works in the Client Desk app on your PC.</p><button class="dbtn" data-desk="howto">How to turn on the live app</button></div></section>'; return; }
+    if (!live) { app.innerHTML = `<section><div class="sec-h"><h2>Review</h2><p>Changes you stage from the calendar, a client page or New client wait here until you apply them.</p></div>${setupHTML('Review needs the live desk')}</section>`; return; }
     app.innerHTML = '<section><div class="sec-h"><h2>Review</h2><p>Loading…</p></div></section>';
     const list = await staged(); if (location.hash !== '#review') return; primaryFor('review');
     const card = a => `<div class="card rv" data-id="${E(a.id)}"><div class="hd"><strong>${E(a.summary)}</strong><a href="#client-${E(a.client_id)}" class="small">${E(a.client)}</a><span class="small mute">staged ${E(new Date(a.created).toLocaleString())}</span></div>
@@ -1369,23 +1520,23 @@ const DESK = (() => {
     app.onclick = async e => {
       const b = e.target.closest('[data-rv]'); if (!b) return;
       const todo = b.dataset.rv === 'all' ? list : [list.find(a => a.id === b.closest('.rv').dataset.id)];
-      app.querySelectorAll('[data-rv]').forEach(x => x.disabled = true);
+      app.querySelectorAll('[data-rv]').forEach(x => x.disabled = true); b.classList.add('busy');
       for (const a of todo) {
         const el = app.querySelector(`.rv[data-id="${CSS.escape(a.id)}"]`);
         if (b.dataset.rv === 'discard') { await moveTo(a, '_discarded').catch(() => {}); await log(a, 'discarded'); el && el.remove(); continue; }
         const err = await apply(a);
-        if (err) { const x = el.querySelector('.err'); x.hidden = false; x.textContent = err; app.querySelectorAll('[data-rv]').forEach(x => x.disabled = false); return; }
-        el && el.remove();
+        if (err) { const x = el.querySelector('.err'); x.hidden = false; x.textContent = err; b.classList.remove('busy'); app.querySelectorAll('[data-rv]').forEach(x => x.disabled = false); toast('Could not apply it. The error is on the card.', true); return; }
+        toast('Applied: ' + a.summary); el && el.remove();
       }
       if (b.dataset.rv === 'discard') { count(); app.querySelectorAll('[data-rv]').forEach(x => x.disabled = false); if (!app.querySelector('.rv')) reviewView(app); return; }
-      if (todo.some(a => a.then)) return;  // a Claude run started; it shows in Workflows
-      location.reload();
+      if (todo.some(a => a.then)) { b.classList.remove('busy'); if (!app.querySelector('.rv')) reviewView(app); count(); return; }  // a Claude run started; it shows in the Runs panel
+      setTimeout(() => location.reload(), 700);
     };
   }
 
 
   /* ----- workflows: plugin commands and Claude Code runs ----- */
-  const jobs = []; let jobSeq = 0, schedCache = null;
+  const jobs = []; let jobSeq = 0, schedCache = null, curView = 'overview';
   const QUICK = [
     ['autorun', 'After-meeting sweep', 'Files new Teams recordings into meeting folders, stages their session logs for Review, files the transcript inbox, refreshes the desk.', ['autorun']],
     ['file-inbox', 'File the transcript inbox', 'Moves transcripts from the inbox into each meeting folder with a cleaned copy.', ['file-inbox']],
@@ -1399,29 +1550,110 @@ const DESK = (() => {
     ['after-meetings', 'After meetings', 'Gets transcripts from Teams through the browser. Opens a Claude Code window so you approve each step.', ['--window']],
     ['catch-up', 'Email and calendar catch-up', 'Reads mail, calendar and Teams and drafts replies in a Claude Code window. Sends only what you approve there.', ['--window']],
   ];
-  function startWorkflow(wf, args, title) {
+  function startWorkflow(wf, args, title, btn) {
     const win = args.includes('--window');
-    return runJob(title || '/sbaic:' + wf, ['claude', wf, ...args], win ? '' : 'Claude Code, draft only');
+    return runJob(title || '/sbaic:' + wf, ['claude', wf, ...args], win ? 'Claude Code window' : 'Claude Code, draft only', btn);
   }
-  async function runJob(title, args, via) {
-    const j = {id: ++jobSeq, title, via, out: '', status: 'running', started: new Date()};
-    jobs.unshift(j);
-    if (location.hash !== '#run') location.hash = '#run'; else drawJobs();
-    flash(`Running: ${title}`);
-    let t = 0; const r = await sbaic(args, d => { j.out += d; if (!t) t = setTimeout(() => { t = 0; drawJobs(); }, 250); });
-    clearTimeout(t);
-    if (!j.out.trim()) j.out = (r.out + r.err).trim();
-    j.status = r.code === 0 ? 'done' : 'failed'; j.code = r.code;
-    await log({kind: 'run', client_id: '', summary: title}, j.status, args.join(' ').slice(0, 200));
-    drawJobs(); drawRuns(); count();
-    flash(r.code === 0 ? `Finished: ${title}` : `Stopped with an error: ${title}`, r.code !== 0);
+  const fmtT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's'; };
+  function fixFor(t, code) {
+    if (/Claude Code was not found/i.test(t)) return 'Install Claude Code on this PC, or set claude_cmd in .sbaic/config.json, then run it again.';
+    if (/not logged in|\/login|invalid api key|authenticat/i.test(t)) return 'Claude Code is not signed in. Open a terminal, run claude once and sign in, then run this again.';
+    if (/needs a client|Unknown workflow/i.test(t)) return t.trim().split('\n').pop();
+    if (/PermissionError|EACCES|EBUSY|being used by another process/i.test(t)) return 'A file is open or locked (Excel, or OneDrive syncing). Close it and run this again.';
+    if (/ModuleNotFoundError|SyntaxError/.test(t)) return 'Python is too old or the plugin is incomplete. Use Python 3.10 or newer and update the plugin.';
+    if (code === 124) return 'It ran over an hour and was stopped.';
+    if (code === -1) return 'Python could not be started. Open Settings and check the Python line.';
+    return 'Show the log to see what it said last. Copy log puts it on your clipboard to send to Claude.';
+  }
+  function eat(j, d) {
+    j.buf = (j.buf || '') + d; const lines = j.buf.split(/\r?\n/); j.buf = lines.pop();
+    for (const raw of lines) { const l = raw.trim(); if (!l) continue; j.seen = Date.now();
+      let m;
+      if ((m = /^STEP (.+)/.exec(l))) { j.steps.push(m[1]); j.last = m[1]; }
+      else if ((m = /^SAY (.+)/.exec(l))) j.last = m[1];
+      else if ((m = /^CHANGED (.+)/.exec(l))) j.changed = m[1].split('; ');
+      else if ((m = /^REPORT (.+)/.exec(l))) j.report = m[1];
+      else if ((m = /^WINDOW (.+)/.exec(l))) { j.win = true; j.last = m[1]; }
+      else if ((m = /^ERROR (.+)/.exec(l))) j.last = m[1];
+      else if (!/^Running \/sbaic/.test(l)) j.last = l.slice(0, 220);
+    }
+  }
+  const JK = 'sbaic.jobs';
+  function saveJobs() { ls.set(JK, JSON.stringify(jobs.filter(j => j.status !== 'running').slice(0, 8).map(({hold, buf, ...j}) => ({...j, out: j.out.slice(-12000)})))); }
+  let restored = false;
+  function restoreJobs() { if (restored || !live) return; restored = true; if (innerWidth < 640) dockMin = true; try { const a = JSON.parse(ls.get(JK, '[]')); for (const j of a) if (!j.gone && Date.now() - (j.ended || 0) < 12 * 3600e3) jobs.push(j); } catch (e) {} }
+  const running = () => jobs.filter(j => j.status === 'running');
+  async function runJob(title, args, via, btn) {
+    if (btn) { btn.classList.add('busy'); btn.disabled = true; }
+    const j = {id: Date.now() + '' + (++jobSeq), title, via, args, out: '', steps: [], changed: [], report: '', status: 'running', started: Date.now(), seen: Date.now(), last: 'Starting…', open: false};
+    jobs.unshift(j); dockMin = false; toast(`Started: ${title}`); drawDock(); drawJobs();
+    log({kind: 'run', client_id: '', summary: title}, 'started', args.join(' ').slice(0, 200));
+    let t = 0; j.hold = {};
+    const r = await sbaic(args, d => { j.out += d; eat(j, d); if (!t) t = setTimeout(() => { t = 0; drawDock(); drawJobs(); }, 200); }, {hold: j.hold});
+    clearTimeout(t); eat(j, '\n');
+    if (!j.out.trim()) { j.out = ((r.out || '') + (r.err || '')).trim(); eat(j, j.out + '\n'); }
+    j.code = r.code; j.ended = Date.now(); delete j.hold;
+    j.status = j.stopped ? 'stopped' : r.code === 0 ? (j.win ? 'window' : 'done') : 'failed';
+    if (j.status === 'failed') j.fix = fixFor(j.out + (r.err || ''), r.code);
+    if (btn) { btn.classList.remove('busy'); btn.disabled = false; }
+    await log({kind: 'run', client_id: '', summary: title}, j.status, (j.status === 'failed' ? (j.last || '') : j.changed.join('; ') || j.report || '').slice(0, 300));
+    saveJobs(); drawDock(); drawJobs(); drawRuns(); count(); if (document.getElementById('activity')) drawActivity();
+    toast({done: `Done: ${title}`, window: `Opened: ${title}. Continue in the Claude Code window.`, stopped: `Stopped: ${title}`, failed: `Failed: ${title}. ${j.fix}`}[j.status], j.status === 'failed' || j.status === 'stopped');
     return j;
   }
+  const ICO = {running: '<span class="dk-ic dk-spin" aria-hidden="true"></span>', done: '<span class="dk-ic" aria-hidden="true">✓</span>', failed: '<span class="dk-ic" aria-hidden="true">✕</span>', stopped: '<span class="dk-ic" aria-hidden="true">■</span>', window: '<span class="dk-ic" aria-hidden="true">↗</span>'};
+  const STATE = {running: 'Running', done: 'Done', failed: 'Failed', stopped: 'Stopped', window: 'Opened in its own window'};
+  function jobHTML(j, full, latest) {
+    const el = (j.ended || Date.now()) - j.started;
+    if (!full && j.status !== 'running' && !latest && !j.open) return `<div class="dk-job compact ${j.status}" data-job="${j.id}"><div class="dk-t">${ICO[j.status]}<b>${E(j.title)}</b><span class="dk-st">${E(STATE[j.status] === 'Opened in its own window' ? 'Opened' : STATE[j.status])} · ${fmtT(el)}</span><button class="linkb" data-dock="log" data-id="${j.id}">Details</button></div></div>`;
+    const quiet = j.status === 'running' && Date.now() - j.seen > 25000;
+    const line = j.status === 'running' ? (quiet ? `${j.last || 'Working'}. Still working: Claude can be quiet for a minute while it thinks.` : j.last)
+      : j.status === 'done' ? (j.changed.length ? `Finished in ${fmtT(el)}. ${j.changed.length} file${j.changed.length === 1 ? '' : 's'} written.` : `Finished in ${fmtT(el)}.${j.report ? ' Reply saved.' : ''} ${j.steps.length ? '' : (j.last || '')}`)
+      : j.status === 'window' ? 'Claude Code opened in its own window. Approve each step there; it keeps going after this.'
+      : j.status === 'stopped' ? `Stopped after ${fmtT(el)}.` : `Stopped with an error after ${fmtT(el)}: ${j.last || 'no output'}`;
+    const steps = (full || j.open) && j.steps.length ? `<ol class="dk-steps">${j.steps.slice(full ? -40 : -6).map(x => `<li>${E(x)}</li>`).join('')}</ol>` : '';
+    const files = j.changed.length ? `<div class="dk-files">${j.changed.slice(0, 6).map(f => `<a href="#" data-open="${E(f)}"><code>${E(f)}</code></a>`).join(', ')}${j.changed.length > 6 ? ` and ${j.changed.length - 6} more` : ''}</div>` : '';
+    const btns = [j.status === 'running' ? `<button class="dbtn" data-dock="stop" data-id="${j.id}">Stop</button>` : '',
+      j.report ? `<button class="dbtn" data-open="${E(j.report)}">Open reply</button>` : '',
+      !full ? `<button class="dbtn" data-dock="log" data-id="${j.id}" aria-expanded="${j.open ? 'true' : 'false'}">${j.open ? 'Hide' : 'Show'} log</button>` : '',
+      j.status === 'failed' && (full || j.open) ? `<button class="dbtn" data-dock="copy" data-id="${j.id}">Copy log</button>` : '',
+      j.status === 'done' && full && !running().length ? `<button class="dbtn" data-desk="refresh">Refresh desk</button>` : '',
+      j.status !== 'running' && !full ? `<button class="dbtn" data-dock="x" data-id="${j.id}">Dismiss</button>` : ''].join('');
+    return `<div class="dk-job ${j.status}${full ? ' card rv job' : ''}" data-job="${j.id}"><div class="dk-t">${ICO[j.status]}<b>${E(j.title)}</b><span class="tnum" data-el="${j.started}" ${j.ended ? `data-end="${j.ended}"` : ''}>${fmtT(el)}</span></div>
+      <div class="dk-l">${E(STATE[j.status])}${j.via ? ' · ' + E(j.via) : ''}. ${E(line || '')}</div>${j.fix ? `<div class="dk-fix">${E(j.fix)}</div>` : ''}${files}${steps}
+      ${(full || j.open) ? `<pre class="dk-log out" tabindex="0">${E(j.out.trim().slice(-20000) || 'No output yet.')}</pre>` : ''}<div class="dk-b">${btns}</div></div>`;
+  }
+  let dockMin = false;
+  function drawDock() {
+    const el = document.getElementById('rundock'); if (!el) return;
+    const vis = jobs.filter(j => !j.gone).slice(0, 3);
+    if (!vis.length) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('hasdock'); return; }
+    const n = running().length;
+    el.hidden = false; el.classList.toggle('min', dockMin);
+    const fin = vis.find(j => j.status !== 'running');
+    el.innerHTML = `<div class="dk-h">${n ? '<span class="dk-ic dk-spin" aria-hidden="true"></span>' : ''}<strong>Runs</strong><span>${n ? `${n} running` : 'all finished'}</span>${!n && vis.some(j => j.status === 'done') ? '<button class="linkb" data-desk="refresh" title="Re-read your files to show what the runs changed">Refresh desk</button>' : ''}<button class="linkb" data-dock="min">${dockMin ? 'Show' : 'Hide'}</button>${n ? '' : '<button class="linkb" data-dock="clear">Clear</button>'}</div>${vis.map(j => jobHTML(j, false, j === fin)).join('')}`;
+    el.querySelectorAll('.dk-log').forEach(p => { p.scrollTop = p.scrollHeight; });
+    document.body.classList.add('hasdock'); document.body.style.setProperty('--dockh', el.offsetHeight + 'px');
+  }
+  setInterval(() => { if (!running().length) return; document.querySelectorAll('[data-el]:not([data-end])').forEach(x => { x.textContent = fmtT(Date.now() - +x.dataset.el); });
+    if (running().some(j => Date.now() - j.seen > 25000 && !j.quietShown)) { running().forEach(j => { if (Date.now() - j.seen > 25000) j.quietShown = true; }); drawDock(); } }, 1000);
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-dock]'); if (!b) return; e.preventDefault();
+    const j = jobs.find(x => x.id === b.dataset.id), w = b.dataset.dock;
+    if (w === 'min') dockMin = !dockMin;
+    else if (w === 'clear') { jobs.forEach(x => { if (x.status !== 'running') x.gone = true; }); saveJobs(); }
+    else if (!j) return;
+    else if (w === 'log') j.open = !j.open;
+    else if (w === 'x') { j.gone = true; saveJobs(); }
+    else if (w === 'stop' && j.hold && j.hold.p) { j.stopped = true; j.last = 'Stopping…'; j.hold.p.kill().catch(() => {}); }
+    else if (w === 'copy') { try { await navigator.clipboard.writeText(`${j.title}\n${j.args.join(' ')}\nexit ${j.code}\n\n${j.out.slice(-12000)}`); toast('Log copied.'); } catch (x) { toast('Could not copy here.', true); } }
+    drawDock(); drawJobs();
+  });
   function drawJobs() {
     const el = document.getElementById('jobs'); if (!el) return;
-    el.innerHTML = jobs.length ? jobs.map(j => `<div class="card rv job"><div class="hd"><strong>${E(j.title)}</strong><span class="tag ${j.status === 'failed' ? 'red' : j.status === 'running' ? 'acc' : ''}">${{running: 'Running', done: 'Done', failed: 'Failed'}[j.status]}</span><span class="small mute">${E(j.started.toLocaleTimeString())}${j.via ? ' · ' + E(j.via) : ''}</span></div>
-      <pre class="out" tabindex="0">${E(j.out.trim() || (j.status === 'running' ? 'Working…' : 'No output.'))}</pre></div>`).join('') : '<p class="empty">Nothing run yet in this window.</p>';
-    el.querySelectorAll('pre.out').forEach(p => { p.scrollTop = p.scrollHeight; });
+    const vis = jobs.filter(j => !j.gone);
+    el.innerHTML = vis.length ? vis.map(j => jobHTML(j, true)).join('') : '<p class="empty">Nothing run yet. Press any workflow above: it shows here and in the Runs panel at the bottom of every screen.</p>';
+    el.querySelectorAll('pre.dk-log').forEach(p => { p.scrollTop = p.scrollHeight; });
   }
   async function drawRuns() {
     let ents = []; try { ents = await desk.fs.readdir(P(root, 'reports', 'runs')); } catch (e) {}
@@ -1471,7 +1703,7 @@ const DESK = (() => {
     const D = ctx.D, act = ctx.C.filter(c => c.active);
     const opt = act.map(c => `<option value="${E(c.client_id)}">${E(c.name)}</option>`).join('');
     app.innerHTML = `<section><div class="sec-h"><h2>Workflows</h2><p>Run the plugin from here. Anything that changes the ledger waits in Review; anything that sends stays a draft until you send it.</p></div>
-      ${live ? '' : '<div class="card pad notlive"><strong>Read-only copy.</strong> These buttons run in the Client Desk app on your PC. <button class="dbtn" data-desk="howto">How to turn it on</button></div>'}
+
       <div class="card pad" style="margin-bottom:20px"><div class="hd2" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="margin:0">System</h3>${live ? '<button class="dbtn" data-health>Check again</button>' : ''}</div><div id="health" style="margin-top:8px"></div></div>
       <div class="wfgrid">
         <div class="card pad"><h3>New client</h3><p class="small">From their application to a client card, a ledger row and a pre-discovery brief with business research. The client is added through Review; the application can be pasted or found in Teams.</p>
@@ -1499,7 +1731,7 @@ const DESK = (() => {
           </ul></details>
           <h3 style="margin:22px 0 10px;padding-top:18px;border-top:1px solid var(--rule)">All clients</h3><ul class="wfl">${CLAUDE.map(([k, l, d, a], i) => `<li><button class="dbtn" data-cg="${i}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></div>
       </div></section>
-      <section><div class="sec-h"><h3>Runs</h3><p>Output appears here while it runs. Claude replies are also saved in reports/runs.</p></div><div id="jobs"></div>
+      <section><div class="sec-h"><h3>Runs</h3><p>Each run shows its steps and output here while it works, and in the Runs panel on every screen. Claude replies are saved in reports/runs.</p></div><div id="jobs"></div>
       <div id="runlist"></div></section>
       ${live ? '<section><div class="sec-h"><h3>Activity</h3><p>Every change the desk staged, applied, discarded or failed, newest first. From ledger/actions.csv.</p></div><div id="activity"></div></section>' : ''}`;
     drawJobs(); drawRuns(); drawHealth(); drawActivity();
@@ -1507,12 +1739,12 @@ const DESK = (() => {
     app.onclick = async e => {
       if (e.target.closest('[data-health]')) { schedCache = null; drawHealth(); return; }
       const b = e.target.closest('[data-q],[data-cw],[data-cg],[data-run]'); if (!b) return;
-      if (!live) return howTo(`${b.textContent.trim()} runs in the Client Desk app`);
-      if (b.dataset.q) { const q = QUICK.find(x => x[0] === b.dataset.q); const j = await runJob(q[1], q[3], 'plugin script'); if (j.status === 'done' && ['autorun', 'file-inbox', 'cards'].includes(q[0])) flash(`Finished: ${q[1]}. Press Refresh to see it.`); return; }
-      if (b.dataset.cw) { const cid = document.getElementById('wfc').value; const c = ctx.byId[cid]; startWorkflow(b.dataset.cw, [cid, ...(b.dataset.a ? [b.dataset.a] : [])], `${c ? c.name + ': ' : ''}${b.textContent}`); return; }
-      if (b.dataset.cg) { const [k, l, , a] = CLAUDE[+b.dataset.cg]; startWorkflow(k, a, l); return; }
+      if (!live) return howTo(`${b.textContent.trim()} needs the live desk`);
+      if (b.dataset.q) { const q = QUICK.find(x => x[0] === b.dataset.q); await runJob(q[1], q[3], 'plugin script', b); return; }
+      if (b.dataset.cw) { const cid = document.getElementById('wfc').value; const c = ctx.byId[cid]; startWorkflow(b.dataset.cw, [cid, ...(b.dataset.a ? [b.dataset.a] : [])], `${c ? c.name + ': ' : ''}${b.textContent.trim()}`, b); return; }
+      if (b.dataset.cg) { const [k, l, , a] = CLAUDE[+b.dataset.cg]; startWorkflow(k, a, l, b); return; }
       if (b.dataset.run) { schedCache = null; const on = b.dataset.run === 'sched-on';
-        await runJob(on ? 'Turn on auto-run' : 'Turn off auto-run', ['schedule', on ? 'on' : 'off', ...(on && document.getElementById('schedcl').checked ? ['--claude'] : [])], 'Windows Task Scheduler');
+        await runJob(on ? 'Turn on auto-run' : 'Turn off auto-run', ['schedule', on ? 'on' : 'off', ...(on && document.getElementById('schedcl').checked ? ['--claude'] : [])], 'Windows Task Scheduler', b);
         schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; primaryFor('run'); }); }
     };
   }
@@ -1527,7 +1759,8 @@ const DESK = (() => {
   }
   async function primaryFor(view, h) {
     const tok = ++priTok;
-    if (!live) return setPri(view === 'hours' ? null : view === 'clients' ? {label: '+ New client', run: () => newClient()} : {label: 'Turn on the live app', run: () => howTo()});
+    curView = view;
+    if (!live) { const a = setupAction(); return setPri(a ? {label: a.label, run: () => doSetup(a.k)} : null); }
     let p = null;
     const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
     const logOf = e => ({label: `Log ${ctx.byId[e.cid].name.split(' ')[0]}, ${ctx.dlabel(e.date)}`, run: () => openSession(e.cid, e.rec ? {...e.rec, date: e.date} : null)});
@@ -1557,19 +1790,20 @@ const DESK = (() => {
   /* ----- clicks anywhere ----- */
   document.addEventListener('click', async e => {
     if (e.target.closest('[data-pri]') && priRun) { e.preventDefault(); priRun(); return; }
-    const a0 = e.target.closest('[data-act],[data-wf]'); if (a0 && !live) { e.preventDefault(); howTo(`${a0.textContent.trim()} runs in the Client Desk app`); return; }
+    const su = e.target.closest('[data-setup]'); if (su) { e.preventDefault(); doSetup(su.dataset.setup, su); return; }
+    const a0 = e.target.closest('[data-act],[data-wf]'); if (a0 && !live) { e.preventDefault(); howTo(`${a0.textContent.trim()} needs the live desk`); return; }
     const a = e.target.closest('[data-act]'); if (a && live) { e.preventDefault(); openSession(a.dataset.cid, a.dataset.date ? {date: a.dataset.date, start: a.dataset.start, min: +a.dataset.min || null} : null); return; }
     const wf = e.target.closest('[data-wf]'); if (wf && live) { e.preventDefault(); const c = ctx.byId[wf.dataset.cid];
-      startWorkflow(wf.dataset.wf, wf.dataset.cid ? [wf.dataset.cid, ...(wf.dataset.args ? wf.dataset.args.split(' ') : [])] : [], (c ? c.name + ': ' : '') + wf.textContent.trim()); return; }
+      startWorkflow(wf.dataset.wf, wf.dataset.cid ? [wf.dataset.cid, ...(wf.dataset.args ? wf.dataset.args.split(' ') : [])] : [], (c ? c.name + ': ' : '') + wf.textContent.trim(), wf.tagName === 'BUTTON' ? wf : null); return; }
     const o = e.target.closest('[data-open]'); if (o && live) { e.preventDefault(); desk.shell.openPath(P(root, o.dataset.open)).catch(() => {}); return; }
     const k = e.target.closest('[data-desk]'); if (!k) return;
     const w = k.dataset.desk;
-    if (w === 'refresh') { k.classList.add('spin'); k.disabled = true; setTimeout(() => location.reload(), 60); }
+    if (w === 'refresh') { if (running().length && !k.dataset.sure) { k.dataset.sure = '1'; setTimeout(() => delete k.dataset.sure, 5000); toast(`${running().length} run${running().length === 1 ? ' is' : 's are'} still going. Refreshing stops ${running().length === 1 ? 'it' : 'them'}: press Refresh again to do it anyway.`, true); return; }
+      k.classList.add('spin'); k.disabled = true; setTimeout(() => location.reload(), 60); }
     else if (w === 'settings') settings();
     else if (w === 'howto') howTo();
     else if (w === 'newclient') newClient();
-    else if (w === 'install') { try { await desk.install.request(); } catch (x) {} }
-    else if (w === 'enable') { try { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') location.reload(); else flash('Live mode needs full access. The page stays a snapshot.', true); } catch (x) { flash('Could not turn on live mode here.', true); } }
+    else if (w === 'install' || w === 'enable') doSetup(w === 'install' ? 'install' : 'allow', k);
   });
   /* ----- keyboard: g then o/c/h/w/r to move, n new client, ? for the list ----- */
   let gAt = 0;
@@ -1585,14 +1819,15 @@ const DESK = (() => {
     if (e.key === 'n') { e.preventDefault(); newClient(); return; }
     if (e.key === '?') { e.preventDefault(); keysHelp(); }
   });
-  return {start, chrome, reviewView, runView, primaryFor, bind: c => { ctx = c; }};
+  return {start, chrome, reviewView, runView, primaryFor, isLive, busy: () => running().length > 0, bind: c => { ctx = c; }};
 })();
 
 (async () => {
-  let d = null;
-  if (window.claude && typeof window.claude.use === 'function') d = await Promise.race([window.claude.use('desktop').catch(() => null), new Promise(r => setTimeout(() => r(null), 2500))]);
-  const live = await DESK.start(d);
-  boot(live || SNAP, !!live);
+  let d = null; const t0 = Date.now();
+  // The installed app can take several seconds to answer while it signs in; the platform itself gives up at 10 s.
+  if (window.claude && typeof window.claude.use === 'function') d = await Promise.race([window.claude.use('desktop').catch(() => null), new Promise(r => setTimeout(() => r(null), 12000))]);
+  const data = await DESK.start(d, Date.now() - t0);
+  boot(data || SNAP, DESK.isLive());
   DESK.chrome();
 })();
 </script>

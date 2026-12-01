@@ -722,9 +722,10 @@ def run_claude(root: Path, cfg: dict, prompt: str, name: str, timeout: int = 360
     runs.mkdir(parents=True, exist_ok=True)
     out = runs / f"{dt.datetime.now():%Y-%m-%d_%H%M}_{re.sub(r'[^A-Za-z0-9_-]+', '_', name)[:60]}.md"
     cmd = [exe, "-p", prompt, "--permission-mode", "acceptEdits", "--append-system-prompt", HEADLESS_RULES,
-           "--allowedTools", *HEADLESS_TOOLS]
-    if echo:
-        print(f"Running {prompt} with Claude Code (draft only). The reply is saved to reports/runs/{out.name}", flush=True)
+           "--output-format", "stream-json", "--verbose", "--allowedTools", *HEADLESS_TOOLS]
+    say = (lambda t: print(t, flush=True)) if echo else (lambda t: None)
+    say(f"Running {prompt} with Claude Code (draft only). The reply is saved to reports/runs/{out.name}")
+    changed, final, err = [], "", False
     with out.open("w", encoding="utf-8") as fh:
         fh.write(f"# {prompt}\n\nStarted {dt.datetime.now():%Y-%m-%d %H:%M}\n\n")
         try:
@@ -732,19 +733,88 @@ def run_claude(root: Path, cfg: dict, prompt: str, name: str, timeout: int = 360
                                   stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except OSError as e:
-            print(f"Could not start Claude Code: {e}")
+            say(f"ERROR Could not start Claude Code: {e}")
             return 127
         try:
             for line in pr.stdout:
-                fh.write(line); fh.flush()
-                if echo:
-                    print(line, end="", flush=True)
+                ev = None
+                if line.startswith("{"):
+                    try:
+                        ev = json.loads(line)
+                    except ValueError:
+                        ev = None
+                if ev is None:  # not stream-json (older Claude Code, or an error message): pass it through
+                    fh.write(line); fh.flush(); say(line.rstrip("\n"))
+                    continue
+                if ev.get("type") == "assistant":
+                    for b in (ev.get("message") or {}).get("content") or []:
+                        if b.get("type") == "tool_use":
+                            st = _step_text(root, b.get("name", ""), b.get("input") or {})
+                            if b.get("name") in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+                                f = _rel(root, (b.get("input") or {}).get("file_path", ""))
+                                if f and f not in changed:
+                                    changed.append(f)
+                            say("STEP " + st)
+                            fh.write(f"- {st}\n"); fh.flush()
+                        elif b.get("type") == "text" and b.get("text", "").strip():
+                            say("SAY " + b["text"].strip().splitlines()[0][:200])
+                elif ev.get("type") == "result":
+                    final = ev.get("result") or ""
+                    err = bool(ev.get("is_error")) or ev.get("subtype") not in (None, "success")
             code = pr.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             pr.kill(); code = 124
-            print("Stopped: it ran longer than an hour.")
+            say("ERROR Stopped: it ran longer than an hour.")
+        if err and code == 0:
+            code = 1
+        if final:
+            fh.write("\n## Reply\n\n" + final.strip() + "\n")
+            say("")
+            say(final.strip())
+        if changed:
+            fh.write("\n## Files written\n\n" + "".join(f"- {f}\n" for f in changed))
+            say("")
+            say("CHANGED " + "; ".join(changed))
         fh.write(f"\n\nFinished {dt.datetime.now():%Y-%m-%d %H:%M}, exit {code}\n")
+    say(f"REPORT reports/runs/{out.name}")
     return code
+
+
+def _rel(root: Path, f: str) -> str:
+    if not f:
+        return ""
+    try:
+        return Path(f).resolve().relative_to(root.resolve()).as_posix()
+    except (ValueError, OSError):
+        return Path(f).name
+
+
+def _step_text(root: Path, tool: str, inp: dict) -> str:
+    """One plain line for each thing Claude does, for the desk's progress view."""
+    f = _rel(root, inp.get("file_path") or inp.get("notebook_path") or "")
+    if tool == "Read":
+        return f"Reading {f}"
+    if tool in ("Write",):
+        return f"Writing {f}"
+    if tool in ("Edit", "MultiEdit", "NotebookEdit"):
+        return f"Updating {f}"
+    if tool in ("Glob", "Grep"):
+        return f"Searching for {str(inp.get('pattern', ''))[:60]}"
+    if tool == "Bash":
+        c = str(inp.get("command", ""))
+        subs = set(re.findall(r'add_parser\("([a-z-]+)"', Path(__file__).read_text(encoding="utf-8")))
+        m = [w for w in re.findall(r"sbaic\.py\"?\s+(?:--root\s+(?:\"[^\"]*\"|\S+)\s+)?([a-z][a-z-]*)", c) if w in subs]
+        w = c.split()[0].strip('"') if c.split() else "a command"
+        return f"Running sbaic {m[0]}" if m else f"Running {Path(w).name} ({c[:60]})" if len(c) > len(w) else f"Running {w}"
+    if tool in ("WebSearch", "WebFetch"):
+        return "Searching the web" if tool == "WebSearch" else f"Reading {str(inp.get('url', ''))[:80]}"
+    if tool in ("Task", "Agent"):
+        return f"Asking a helper: {str(inp.get('description', ''))[:60]}"
+    if tool == "TodoWrite":
+        return "Planning the steps"
+    if tool == "Skill":
+        return f"Loading {inp.get('skill', inp.get('command', 'a skill'))}"
+    return f"Using {tool}"
 
 
 def cmd_claude(args):
@@ -765,7 +835,7 @@ def cmd_claude(args):
         if os.name != "nt":
             sys.exit(f"Open a terminal in {root} and run: claude \"{prompt}\"")
         subprocess.Popen([exe, prompt], cwd=str(root), creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
-        print(f"Opened Claude Code in a new window with {prompt}. Approve each step there.")
+        print(f"WINDOW Opened Claude Code in its own window with {prompt}. Approve each step there; it keeps running after this.")
         return
     sys.exit(run_claude(root, cfg, prompt, f"{args.workflow}_{'_'.join(args.rest)}"))
 
@@ -1634,6 +1704,11 @@ def cmd_client_context(args):
 
 # --------------------------------------------------------------------- cli
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252; never crash on a name or a dash
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     p = argparse.ArgumentParser(prog="sbaic", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", help="workspace folder (default: search upward from here)")
     sub = p.add_subparsers(dest="cmd", required=True)
