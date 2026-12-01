@@ -30,6 +30,14 @@ Last verified: (fill in)
 3. Choose .docx (or .vtt). It lands in the downloads folder.
 Last verified: (fill in)
 
+### Find a new client's application (intake queue)
+1. Teams > the SBAIC team (config `intake_queue.where`) > General channel > **Shared** tab.
+2. Breadcrumb: Documents > General > Client > **Queue**.
+3. One folder per queued client, named after the business. Open it.
+4. Open the application PDF; read all pages. Download a copy to `_intake/`.
+5. Read only. Do not move or rename anything.
+Last verified: 2026-12-01 (consultant screenshot of the Queue folder list)
+
 ## Team spreadsheet
 (Location from config `team_sheet.where`. Add the path to the hours tab and roster tab here once found.)
 

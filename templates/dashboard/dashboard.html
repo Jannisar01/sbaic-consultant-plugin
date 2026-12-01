@@ -1286,17 +1286,19 @@ const DESK = (() => {
   }
 
   /* ----- new client: application, Review, then Claude intake ----- */
-  function newClient() {
+  async function newClient() {
     if (!live) return howTo('New client runs in the Client Desk app');
+    let q = null; try { q = JSON.parse(await desk.fs.readFile(P(root, '.sbaic', 'config.json'), 'utf8')).intake_queue || null; } catch (e) {}
     const d = dlg();
     d.innerHTML = `<form method="dialog"><h3 id="dlg-h">New client</h3>
       <p class="small mute" style="margin:0">Adds the client in Review. When you apply it, Claude files the application, researches the business from public sources and drafts the pre-discovery brief. Nothing is sent.</p>
-      <div class="fields"><label>Full name <input name="name" required maxlength="80"></label><label>Business <input name="biz" maxlength="120"></label></div>
+      <div class="fields"><label>Full name <input name="name" required maxlength="80"></label><label>Business <input name="biz" maxlength="120" placeholder="As named in the queue folder"></label></div>
       <div class="fields"><label>Email(s) <input name="em" placeholder="a@b.com; c@d.com"></label><label>Website <input name="web" placeholder="https://"></label></div>
       <fieldset class="seg"><legend class="small mute" style="padding:0;margin-bottom:8px">Where is the application?</legend>
-        <label><input type="radio" name="src" value="paste" checked> Paste it here</label><label><input type="radio" name="src" value="teams"> Find it in Teams</label></fieldset>
+        <label><input type="radio" name="src" value="teams" checked> ${q ? 'Intake queue in Teams' : 'Find it in Teams'}</label><label><input type="radio" name="src" value="paste"> Paste it here</label></fieldset>
       <div class="fields" data-for="paste"><label>Application text <textarea name="app" rows="6" placeholder="Paste the application or intake form answers"></textarea></label></div>
-      <p class="small mute" data-for="teams" hidden style="margin:12px 0 0">Claude Code opens in a window, finds the application in Teams through your browser and asks you before each step.</p>
+      <div data-for="teams" hidden style="margin:12px 0 0"><p class="small" style="margin:0">${q && q.where ? `Claude Code opens in a window and looks in <b>${E(q.where)}</b> for the folder named after the business, reads the application PDF and saves a copy to <code>_intake/</code>. Read only: nothing in the queue is moved or renamed.` : 'Claude Code opens in a window, finds the application in Teams through your browser and asks you before each step.'}</p>
+        <p class="small mute" style="margin:6px 0 0">If your browser is signed in to another Microsoft account, download the PDF yourself and save it in <code>_intake/</code> as <code>First_Last_application.pdf</code>. Claude checks there first.</p></div>
       <div class="btns"><button type="button" data-x>Cancel</button><button type="submit" class="primary">Add to Review</button></div></form>`;
     const f = d.querySelector('form');
     const sync = () => f.querySelectorAll('[data-for]').forEach(x => x.hidden = x.dataset.for !== f.src.value);
@@ -1306,6 +1308,7 @@ const DESK = (() => {
       ev.preventDefault();
       const v = k => f[k].value.trim(), name = v('name'), teams = f.src.value === 'teams';
       if (!name) return;
+      if (teams && q && !v('biz')) { f.biz.setCustomValidity('Add the business: queue folders are named after it.'); f.biz.reportValidity(); f.biz.oninput = () => f.biz.setCustomValidity(''); return; }
       const slug = name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
       try {
         let file = '';
