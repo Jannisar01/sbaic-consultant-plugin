@@ -269,7 +269,7 @@ def collect(root: Path, links: bool = True) -> dict:
         # the card's narrative count vs the ledger
         m = re.search(r"Meetings to date[^:\n]*:\**\s*(\d+)", "\n".join(x.get("md", "") for x in c["card"]))
         total = len(c["sessions"])
-        if m and int(m.group(1)) != total:
+        if m and int(m.group(1)) not in (total, c["sessions_held"]):
             c["card_mismatch"] = f"Card text says {m.group(1)} meetings; the ledger has {c['sessions_held']} held" + (f" and {total - c['sessions_held']} no-show" if total > c['sessions_held'] else "")
             c["flags"].append("card out of date")
     faces = root / ".sbaic" / "faces"
