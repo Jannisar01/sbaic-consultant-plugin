@@ -611,11 +611,15 @@ def recording_client(clients: list[dict], title: str) -> list[dict]:
 
 def recordings(root: Path, cfg: dict, clients: list[dict], rec_dir: Path | None = None) -> list[dict]:
     """Teams recordings matched to one client each: [{client_id, date, start, file, path}]."""
-    rec_dir = rec_dir or Path(cfg.get("recordings_dir") or "")
+    rec_dir = rec_dir or Path(os.environ.get("SBAIC_RECORDINGS_DIR") or cfg.get("recordings_dir") or "")
     out = []
-    if not str(rec_dir) or not rec_dir.is_dir():
+    try:
+        if not str(rec_dir) or not rec_dir.is_dir():
+            return out
+        files = sorted(rec_dir.glob("*.mp4"))
+    except OSError:  # folder not reachable from here (another machine's path, no permission)
         return out
-    for f in sorted(rec_dir.glob("*.mp4")):
+    for f in files:
         m = TEAMS_REC.match(f.stem)
         if not m:
             continue
@@ -813,7 +817,11 @@ def cmd_autorun(args):
     lines = [f"Auto-run {now:%Y-%m-%d %H:%M}"]
     rec_dir = Path(args.dir) if args.dir else None
     recs = recordings(root, cfg, clients, rec_dir)
-    if not recs and not (rec_dir or Path(cfg.get("recordings_dir") or "")).is_dir():
+    try:
+        rec_ok = (rec_dir or Path(cfg.get("recordings_dir") or "")).is_dir()
+    except OSError:
+        rec_ok = False
+    if not recs and not rec_ok:
         lines.append("  recordings folder not found; set recordings_dir in /sbaic:setup")
     grouped = {}
     for r in recs:
