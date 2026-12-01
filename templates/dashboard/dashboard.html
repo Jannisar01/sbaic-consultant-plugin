@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try { const k = localStorage.getItem('sbaic.skin'); if (k && k !== 'tactical') document.documentElement.dataset.skin = k; } catch (e) {}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Client Desk</title>
@@ -210,63 +211,64 @@ footer{color:var(--faint);font-size:12px;padding:8px 0 24px}
 
 /* ===== Tactical glass theme: dark ops console, blue wash inside frosted glass ===== */
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
---bg:#050b16;--card:rgba(28,64,128,.20);--sunk:rgba(80,140,230,.07);
---ink:#dcebff;--mute:#8ea8c8;--faint:#5d7594;--rule:rgba(120,180,255,.16);
---acc:#5cc8ff;--accbg:rgba(92,200,255,.14);
+--bg:#050b16;--card:rgb(var(--deep-rgb) / .20);--sunk:rgb(var(--tint-rgb) / calc(.07 * var(--tint-k)));
+--ink:#dcebff;--mute:#8ea8c8;--faint:#5d7594;--rule:rgb(var(--tint-rgb) / calc(.16 * var(--tint-k)));
+--acc:#5cc8ff;--accbg:rgb(var(--acc-rgb) / .14);
 --red:#ff5a5f;--redbg:rgba(255,90,95,.14);--amb:#ffb547;--ambbg:rgba(255,181,71,.13);--grn:#3ef0a0;--grnbg:rgba(62,240,160,.12);
 --t-eng:#5cc8ff;--t-prep:#2f7dff;--t-adm:#9db8ff;--t-int:#3a4f6e;--on-eng:#03121f;
+--on-acc:#03121f;--acc-rgb:92 200 255;--tint-rgb:120 180 255;--tint-k:1;--deep-rgb:10 30 70;--scan:.018;--grid:1;
 --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:Oxanium,"JetBrains Mono",system-ui,sans-serif;
---glass:blur(16px) saturate(150%);--glow:0 0 18px rgba(92,200,255,.35);
+--glass:blur(16px) saturate(150%);--glow:0 0 18px rgb(var(--acc-rgb) / .35);
 --shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 40px rgba(0,8,30,.55)}
 body{background:
- radial-gradient(1200px 700px at 12% -10%,rgba(40,110,255,.30),transparent 60%),
- radial-gradient(900px 600px at 100% 10%,rgba(0,180,255,.16),transparent 60%),
- radial-gradient(1000px 800px at 50% 120%,rgba(30,60,160,.35),transparent 60%),
- linear-gradient(rgba(120,180,255,.045) 1px,transparent 1px) 0 0/40px 40px,
- linear-gradient(90deg,rgba(120,180,255,.045) 1px,transparent 1px) 0 0/40px 40px,
- #050b16;background-attachment:fixed;color:var(--ink)}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+ radial-gradient(1200px 700px at 12% -10%,rgb(var(--tint-rgb) / calc(.30 * var(--tint-k))),transparent 60%),
+ radial-gradient(900px 600px at 100% 10%,rgb(var(--tint-rgb) / calc(.16 * var(--tint-k))),transparent 60%),
+ radial-gradient(1000px 800px at 50% 120%,rgb(var(--tint-rgb) / calc(.35 * var(--tint-k))),transparent 60%),
+ linear-gradient(rgb(var(--tint-rgb) / calc(.045 * var(--grid))) 1px,transparent 1px) 0 0/40px 40px,
+ linear-gradient(90deg,rgb(var(--tint-rgb) / calc(.045 * var(--grid))) 1px,transparent 1px) 0 0/40px 40px,
+ var(--bg);background-attachment:fixed;color:var(--ink)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgb(255 255 255 / var(--scan)) 0 1px,transparent 1px 3px)}
 h1,h2,h3{font-family:var(--disp);letter-spacing:.04em}
 h2,.sec-h h3{text-transform:uppercase;font-size:15px;color:var(--acc);text-shadow:var(--glow)}
 .sec-h h2::before,.sec-h h3::before{content:"▍";color:var(--acc);margin-right:6px}
 .big,.tnum,.dh,.dn,td.n,.lbl,.when,.t,.asof,.chip,.clock{font-family:var(--mono)}
 .big{font-weight:600;letter-spacing:-.01em;text-shadow:var(--glow)}
 .big small{font-family:var(--mono)}
-.card{background:linear-gradient(160deg,rgba(60,120,230,.20),rgba(20,50,110,.14) 55%,rgba(10,30,80,.18));-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid rgba(120,190,255,.22);position:relative}
+.card{background:linear-gradient(160deg,rgb(var(--tint-rgb) / calc(.20 * var(--tint-k))),rgb(var(--deep-rgb) / .14) 55%,rgb(var(--deep-rgb) / .18));-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid rgb(var(--tint-rgb) / calc(.22 * var(--tint-k)));position:relative}
 .card::before,.card::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none;border-color:var(--acc);opacity:.75}
 .card::before{top:-1px;left:-1px;border-top:2px solid;border-left:2px solid;border-top-left-radius:12px}
 .card::after{bottom:-1px;right:-1px;border-bottom:2px solid;border-right:2px solid;border-bottom-right-radius:12px}
-header.top{background:rgba(5,14,32,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-bottom:1px solid rgba(120,190,255,.2)}
+header.top{background:rgb(var(--deep-rgb) / .55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-bottom:1px solid rgb(var(--tint-rgb) / calc(.2 * var(--tint-k)))}
 .brand h1{font-size:18px;text-transform:uppercase;letter-spacing:.12em}
 .brand h1 b{color:var(--acc);text-shadow:var(--glow);font-weight:700}
 .live{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--grn);letter-spacing:.08em}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 10px var(--grn);animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.25}}
 .clock{font-size:12.5px;color:var(--ink);letter-spacing:.06em}
-nav.tabs{background:rgba(80,140,230,.10);border:1px solid var(--rule)}
+nav.tabs{background:rgb(var(--tint-rgb) / calc(.10 * var(--tint-k)));border:1px solid var(--rule)}
 nav.tabs a{font-family:var(--mono);text-transform:uppercase;font-size:12px;letter-spacing:.08em}
-nav.tabs a[aria-current=page]{background:var(--accbg);color:var(--acc);box-shadow:inset 0 0 0 1px rgba(92,200,255,.45),var(--glow)}
-.search input,.filters select,.filters input,.navbtn{background:rgba(10,30,70,.55);border-color:var(--rule);color:var(--ink);font-family:var(--mono);font-size:12.5px}
+nav.tabs a[aria-current=page]{background:var(--accbg);color:var(--acc);box-shadow:inset 0 0 0 1px rgb(var(--acc-rgb) / .45),var(--glow)}
+.search input,.filters select,.filters input,.navbtn{background:rgb(var(--deep-rgb) / .55);border-color:var(--rule);color:var(--ink);font-family:var(--mono);font-size:12.5px}
 .navbtn:hover{background:var(--accbg)}
 .fig .lab,.dow,th,.agday,.cc .meta b,.legend,.keys,.kv dt,.ctabs button,details.grp>summary,.tag{font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em}
 .fig .lab,.dow,th{font-size:11px}
-th{background:rgba(80,140,230,.08)}
-.dow{background:rgba(80,140,230,.08)}
+th{background:rgb(var(--tint-rgb) / calc(.08 * var(--tint-k)))}
+.dow{background:rgb(var(--tint-rgb) / calc(.08 * var(--tint-k)))}
 .grid,.day,.dow{border-color:var(--rule)!important}
-.day.wknd,.day.out{background:rgba(0,10,30,.35)}
-.day:hover{background:rgba(92,200,255,.06)}
-.day.today .dn{background:var(--acc);color:#03121f;box-shadow:var(--glow)}
-.day.sel{box-shadow:inset 0 0 0 1.5px var(--acc),inset 0 0 22px rgba(92,200,255,.18)}
-.k-held{background:rgba(92,200,255,.12);color:#cfe9ff;box-shadow:inset 2px 0 0 var(--acc)}
-.k-booked{background:var(--acc);color:#03121f;box-shadow:var(--glow)}
+.day.wknd,.day.out{background:rgb(var(--deep-rgb) / .35)}
+.day:hover{background:rgb(var(--acc-rgb) / .06)}
+.day.today .dn{background:var(--acc);color:var(--on-acc);box-shadow:var(--glow)}
+.day.sel{box-shadow:inset 0 0 0 1.5px var(--acc),inset 0 0 22px rgb(var(--acc-rgb) / .18)}
+.k-held{background:rgb(var(--acc-rgb) / .12);color:var(--ink);box-shadow:inset 2px 0 0 var(--acc)}
+.k-booked{background:var(--acc);color:var(--on-acc);box-shadow:var(--glow)}
 .k-confirm{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1px var(--amb)}
-.stack,.dbar{background:rgba(120,180,255,.10)}
+.stack,.dbar{background:rgb(var(--tint-rgb) / calc(.10 * var(--tint-k)))}
 .meter .cap{background:var(--amb);opacity:.9}
 .tag{font-size:10px;border:1px solid currentColor;background:transparent}
 .tag.red{box-shadow:0 0 10px rgba(255,90,95,.3)}
-.pop{background:rgba(8,22,50,.82);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid rgba(120,190,255,.35);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.5),var(--glow)}
+.pop{background:rgb(var(--deep-rgb) / .82);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid rgb(var(--tint-rgb) / calc(.35 * var(--tint-k)));color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.5),var(--glow)}
 .chart text{fill:var(--mute);font-family:var(--mono)}
-.chart .gl{stroke:rgba(120,180,255,.12)}
+.chart .gl{stroke:rgb(var(--tint-rgb) / calc(.12 * var(--tint-k)))}
 .cc:hover{border-color:var(--acc);box-shadow:var(--shadow),var(--glow)}
 a{color:var(--acc)}
 .ctabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
@@ -278,17 +280,17 @@ footer{font-family:var(--mono);font-size:11px;letter-spacing:.04em}
 .maphead .meta{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.06em;margin-left:auto}
 .mapwrap{position:relative}
 .mapwrap svg{display:block;width:100%;height:auto;max-height:560px}
-.cty{fill:rgba(60,140,255,.07);stroke:rgba(120,190,255,.30);stroke-width:.6;vector-effect:non-scaling-stroke}
-.cty-glow{fill:none;stroke:rgba(92,200,255,.55);stroke-width:1.4;filter:url(#glow)}
-.grat{stroke:rgba(120,180,255,.10);stroke-width:.5;stroke-dasharray:2 4}
+.cty{fill:rgb(var(--tint-rgb) / calc(.07 * var(--tint-k)));stroke:rgb(var(--tint-rgb) / calc(.30 * var(--tint-k)));stroke-width:.6;vector-effect:non-scaling-stroke}
+.cty-glow{fill:none;stroke:rgb(var(--acc-rgb) / .55);stroke-width:1.4;filter:url(#glow)}
+.grat{stroke:rgb(var(--tint-rgb) / calc(.10 * var(--tint-k)));stroke-width:.5;stroke-dasharray:2 4}
 .gtx{font:9px var(--mono);fill:var(--faint)}
 .sweep{transform-origin:var(--cx) var(--cy);animation:spin 6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .mk{cursor:pointer}
-.mk .core{stroke:#03121f;stroke-width:1.2}
+.mk .core{stroke:var(--on-acc);stroke-width:1.2}
 .mk .ring{fill:none;stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
 @keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(3.2);opacity:0}}
-.mk text{font:600 9.5px var(--mono);fill:var(--ink);letter-spacing:.05em;paint-order:stroke;stroke:#050b16;stroke-width:3px}
+.mk text{font:600 9.5px var(--mono);fill:var(--ink);letter-spacing:.05em;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .mk:hover text,.mk:focus text{fill:var(--acc)}
 .mk:focus{outline:none}.mk:focus .core{stroke:#fff;stroke-width:2}
 .unplot{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:8px;line-height:1.7}
@@ -296,13 +298,13 @@ footer{font-family:var(--mono);font-size:11px;letter-spacing:.04em}
 .side{display:flex;flex-direction:column;gap:12px}
 .side .figs{grid-template-columns:1fr 1fr}
 /* avatars and dossier */
-.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 13px var(--mono);color:var(--acc);background:radial-gradient(circle,rgba(92,200,255,.18),rgba(92,200,255,.04));box-shadow:inset 0 0 0 1px rgba(92,200,255,.5),0 0 12px rgba(92,200,255,.25);overflow:hidden}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 13px var(--mono);color:var(--acc);background:radial-gradient(circle,rgb(var(--acc-rgb) / .18),rgb(var(--acc-rgb) / .04));box-shadow:inset 0 0 0 1px rgb(var(--acc-rgb) / .5),0 0 12px rgb(var(--acc-rgb) / .25);overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover;filter:saturate(.85) contrast(1.05)}
 .cc .hd{align-items:center}
 .dossier{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:18px;margin-bottom:16px;overflow:hidden}
-.dossier .ph{position:relative;width:150px;height:150px;border-radius:10px;overflow:hidden;background:radial-gradient(circle,rgba(92,200,255,.16),rgba(10,30,70,.4));box-shadow:inset 0 0 0 1px rgba(92,200,255,.45);display:grid;place-items:center;font:700 44px var(--disp);color:var(--acc)}
+.dossier .ph{position:relative;width:150px;height:150px;border-radius:10px;overflow:hidden;background:radial-gradient(circle,rgb(var(--acc-rgb) / .16),rgb(var(--deep-rgb) / .4));box-shadow:inset 0 0 0 1px rgb(var(--acc-rgb) / .45);display:grid;place-items:center;font:700 44px var(--disp);color:var(--acc)}
 .dossier .ph img{width:100%;height:100%;object-fit:cover}
-.dossier .ph::after{content:"";position:absolute;inset:8px;border:1px dashed rgba(92,200,255,.45);border-radius:50%;pointer-events:none}
+.dossier .ph::after{content:"";position:absolute;inset:8px;border:1px dashed rgb(var(--acc-rgb) / .45);border-radius:50%;pointer-events:none}
 .dossier .id{font:500 11px var(--mono);color:var(--acc);letter-spacing:.14em}
 .dossier h1{font-size:26px;margin:2px 0}
 .dossier .biz{color:var(--mute)}
@@ -366,19 +368,19 @@ footer.wrap{padding-top:8px;padding-bottom:32px}
 }
 /* ===== desktop app: live mode, actions, review ===== */
 .deskbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.dbtn,.act,dialog button{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);background:rgba(10,30,70,.55);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.dbtn,.act,dialog button{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);background:rgb(var(--deep-rgb) / .55);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
 .dbtn:hover,.act:hover,dialog button:hover{border-color:var(--acc);color:var(--acc)}
-.dbtn.on{color:var(--acc);border-color:rgba(92,200,255,.5);box-shadow:var(--glow)}
+.dbtn.on{color:var(--acc);border-color:rgb(var(--acc-rgb) / .5);box-shadow:var(--glow)}
 .dbtn .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--amb);color:#1a1000;font-weight:700}
 .act{margin-top:10px;color:var(--amb);border-color:rgba(255,181,71,.5);background:var(--ambbg)}
 .desknote{font:11.5px var(--mono);color:var(--mute);max-width:420px}
 .desknote.warn{color:var(--amb)}
-button.primary{background:var(--accbg);color:var(--acc);border-color:rgba(92,200,255,.55)}
-dialog#dlg{max-width:min(520px,calc(100vw - 32px));width:100%;padding:26px 28px;color:var(--ink);background:rgba(8,22,50,.92)}
-dialog#dlg::backdrop{background:rgba(2,6,16,.6);backdrop-filter:blur(3px)}
+button.primary{background:var(--accbg);color:var(--acc);border-color:rgb(var(--acc-rgb) / .55)}
+dialog#dlg{max-width:min(520px,calc(100vw - 32px));width:100%;padding:26px 28px;color:var(--ink);background:rgb(var(--deep-rgb) / .92)}
+dialog#dlg::backdrop{background:rgb(2 6 16 / .5);backdrop-filter:blur(3px)}
 dialog h3{margin:0 0 6px;font-size:17px}
 dialog label{display:flex;flex-direction:column;gap:6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);flex:1}
-dialog input:not([type=radio]){font:inherit;font-family:Inter,system-ui,sans-serif;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink);background:rgba(10,30,70,.55);border:1px solid var(--rule);border-radius:8px;padding:9px 10px;color-scheme:dark}
+dialog input:not([type=radio]){font:inherit;font-family:Inter,system-ui,sans-serif;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink);background:rgb(var(--deep-rgb) / .55);border:1px solid var(--rule);border-radius:8px;padding:9px 10px;color-scheme:dark}
 dialog [hidden]{display:none!important}
 dialog .fields{display:flex;gap:14px;margin-top:16px;flex-wrap:wrap}
 dialog .seg{display:flex;gap:8px;border:0;padding:0;margin:18px 0 0}
@@ -391,7 +393,7 @@ dialog .kv2 dt{font:500 11px var(--mono);text-transform:uppercase;letter-spacing
 dialog .kv2 dd{margin:0;overflow-wrap:anywhere}
 .rv{padding:20px 22px;margin-bottom:16px}
 .rv .hd{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
-.rv code{display:block;margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(0,10,30,.5);font:12px var(--mono);color:var(--mute);white-space:pre-wrap;word-break:break-word}
+.rv code{display:block;margin-top:12px;padding:10px 12px;border-radius:8px;background:rgb(var(--deep-rgb) / .5);font:12px var(--mono);color:var(--mute);white-space:pre-wrap;word-break:break-word}
 .rv .btns{display:flex;gap:10px;margin-top:14px}
 .rv .err{margin-top:10px;color:var(--red);font:12px var(--mono);white-space:pre-wrap}
 @media (max-width:640px){dialog#dlg{padding:20px 16px}dialog .kv2{grid-template-columns:1fr}}
@@ -410,7 +412,7 @@ dialog .kv2 dd{margin:0;overflow-wrap:anywhere}
 
 
 /* ===== App Fix Checklist pass ===== */
-:root{--faint:#8f9aa8}
+:root:not([data-skin]),:root[data-skin=tactical]{--faint:#8f9aa8}
 /* one radius family: cards 22, controls fully rounded */
 .card{border-radius:22px}
 .card::before,.card::after{width:22px;height:22px}
@@ -427,19 +429,19 @@ nav.tabs a{display:inline-flex;align-items:center;padding:0 16px}
 label.chk{display:flex;gap:12px;align-items:center;min-height:44px;margin-top:8px;cursor:pointer}
 label.chk input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
 /* everything but the primary is quiet: no colour */
-.act{color:var(--ink);background:rgba(10,30,70,.55);border-color:var(--rule)}
+.act{color:var(--ink);background:rgb(var(--deep-rgb) / .55);border-color:var(--rule)}
 .dbtn.on{color:var(--ink);border-color:var(--rule);box-shadow:none}
-button.primary{background:var(--acc);color:#03121f;border-color:var(--acc);font-weight:700}
+button.primary{background:var(--acc);color:var(--on-acc);border-color:var(--acc);font-weight:700}
 /* the one primary: solid, same spot on every screen */
-.dbtn.pri{position:fixed;right:max(28px,calc((100vw - 1240px) / 2 + 28px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:55;min-height:56px;background:var(--acc);color:#03121f;border-color:var(--acc);font-weight:700;font-size:13px;padding:0 28px;box-shadow:0 10px 30px rgba(0,0,0,.55),var(--glow)}
+.dbtn.pri{position:fixed;right:max(28px,calc((100vw - 1240px) / 2 + 28px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:55;min-height:56px;background:var(--acc);color:var(--on-acc);border-color:var(--acc);font-weight:700;font-size:13px;padding:0 28px;box-shadow:0 10px 30px rgba(0,0,0,.55),var(--glow)}
 body.haspri main.wrap{padding-bottom:120px}
-.dbtn.pri:hover{color:#03121f;filter:brightness(1.08)}
+.dbtn.pri:hover{color:var(--on-acc);filter:brightness(1.08)}
 .seeall,.morel>summary{display:inline-flex;align-items:center;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid var(--rule);padding:0 18px;margin:4px 22px 16px;cursor:pointer;list-style:none}
 .morel>summary::-webkit-details-marker{display:none}
 .morel>summary::after{content:"▾";margin-left:8px}.morel[open]>summary::after{content:"▴"}
 .wfgrid .morel>summary{margin:14px 0 0}.wfgrid .morel .wfl{margin-top:12px}
 .morel.inline{position:relative}.morel.inline>summary{margin:0}
-.morel.inline .menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:grid;gap:8px;padding:12px;min-width:220px;background:rgba(8,22,50,.95);border:1px solid var(--rule);border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.morel.inline .menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:grid;gap:8px;padding:12px;min-width:220px;background:rgb(var(--deep-rgb) / .95);border:1px solid var(--rule);border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .morel.inline .menu .dbtn{justify-content:flex-start}
 /* grouped cards get room: 20 between groups, 20 inside */
 .wfgrid{gap:20px}.wfgrid .pad{padding:20px}.wfl{gap:14px}
@@ -453,6 +455,48 @@ body.haspri main.wrap{padding-bottom:120px}
   .cal-bar h2{flex-basis:100%}
 }
 @media (max-width:400px){nav.tabs{overflow-x:auto;scrollbar-width:none}nav.tabs a{padding:0 10px;font-size:11px;letter-spacing:.04em}}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.notlive{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+ol.steps{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}
+dialog textarea{font:14px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:rgb(var(--deep-rgb) / .55);border:1px solid var(--rule);border-radius:14px;padding:10px 12px;resize:vertical;text-transform:none;letter-spacing:0}
+.chip b{opacity:1}
+/* ===== Themes: one picker, five looks. Tactical is the default above. ===== */
+:root[data-skin=daylight]{color-scheme:light;
+--bg:#eef2f7;--card:#ffffff;--sunk:#f2f4f8;--ink:#0f1722;--mute:#4f5b6b;--faint:#5f6b7a;--rule:#d5dbe4;
+--acc:#1f4fd8;--accbg:#e7edfd;--acc-rgb:31 79 216;--on-acc:#ffffff;--tint-rgb:31 79 216;--tint-k:.35;--deep-rgb:255 255 255;--scan:0;--grid:0;
+--red:#c42018;--redbg:#fdecea;--amb:#8a5300;--ambbg:#fdf2df;--grn:#13744a;--grnbg:#e3f4ea;
+--t-eng:#1b2f7a;--t-prep:#3f68e0;--t-adm:#93aaf0;--t-int:#c9d1dc;--on-eng:#ffffff;
+--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:Inter,system-ui,sans-serif;--glow:none;
+--shadow:0 1px 2px rgb(15 23 34 / .06),0 8px 24px rgb(15 23 34 / .06)}
+:root[data-skin=volt]{color-scheme:dark;
+--bg:#0b0c0a;--card:rgba(255,255,255,.04);--sunk:rgba(255,255,255,.03);--ink:#f2f4ec;--mute:#a9ae9f;--faint:#8e9384;--rule:rgba(220,255,120,.14);
+--acc:#c6f432;--accbg:rgba(198,244,50,.12);--acc-rgb:198 244 50;--on-acc:#0b0c0a;--tint-rgb:198 244 50;--tint-k:.45;--deep-rgb:18 20 14;--scan:0;--grid:.6;
+--red:#ff6b5e;--redbg:rgba(255,107,94,.14);--amb:#ffc247;--ambbg:rgba(255,194,71,.13);--grn:#6ee7a8;--grnbg:rgba(110,231,168,.12);
+--t-eng:#c6f432;--t-prep:#7fae1e;--t-adm:#e3f8a0;--t-int:#3b4230;--on-eng:#0b0c0a;
+--disp:"Oxanium","JetBrains Mono",system-ui,sans-serif;--glow:0 0 16px rgba(198,244,50,.28);
+--shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 40px rgba(0,0,0,.5)}
+:root[data-skin=paper]{color-scheme:light;
+--bg:#f4efe6;--card:#fffdf8;--sunk:#f1eadd;--ink:#1f1a14;--mute:#5c5247;--faint:#6b6054;--rule:#e2d8c8;
+--acc:#b4441a;--accbg:#f8e6dc;--acc-rgb:180 68 26;--on-acc:#ffffff;--tint-rgb:120 90 60;--tint-k:.3;--deep-rgb:255 253 248;--scan:0;--grid:0;
+--red:#b42318;--redbg:#fbe9e7;--amb:#8a5300;--ambbg:#f9efdc;--grn:#2f6b3a;--grnbg:#e6f1e6;
+--t-eng:#7a2e12;--t-prep:#c2410c;--t-adm:#f0b48f;--t-int:#ddd2c0;--on-eng:#ffffff;
+--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:"Iowan Old Style","Palatino Linotype",Georgia,serif;--glow:none;
+--shadow:0 1px 2px rgb(60 40 20 / .06),0 8px 24px rgb(60 40 20 / .07)}
+:root[data-skin=contrast]{color-scheme:dark;
+--bg:#000000;--card:#0b0b0b;--sunk:#111111;--ink:#ffffff;--mute:#d0d0d0;--faint:#bdbdbd;--rule:#5a5a5a;
+--acc:#ffd60a;--accbg:rgba(255,214,10,.14);--acc-rgb:255 214 10;--on-acc:#000000;--tint-rgb:255 255 255;--tint-k:.25;--deep-rgb:0 0 0;--scan:0;--grid:0;
+--red:#ff6b6b;--redbg:rgba(255,107,107,.16);--amb:#ffd60a;--ambbg:rgba(255,214,10,.14);--grn:#5df2a4;--grnbg:rgba(93,242,164,.14);
+--t-eng:#ffd60a;--t-prep:#ffffff;--t-adm:#9a9a9a;--t-int:#3a3a3a;--on-eng:#000000;
+--glow:none;--shadow:none}
+:root[data-skin=daylight] body,:root[data-skin=paper] body,:root[data-skin=contrast] body{background-image:none}
+:root[data-skin=daylight] .card,:root[data-skin=paper] .card,:root[data-skin=contrast] .card{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-skin=daylight] .card::before,:root[data-skin=daylight] .card::after,:root[data-skin=paper] .card::before,:root[data-skin=paper] .card::after{display:none}
+:root[data-skin=daylight] .k-booked,:root[data-skin=paper] .k-booked,:root[data-skin=contrast] .k-booked{color:var(--on-acc)}
+:root[data-skin=paper] h2,:root[data-skin=paper] .sec-h h3,:root[data-skin=paper] .brand h1{text-transform:none;letter-spacing:0;font-size:17px}
+:root[data-skin=contrast] .card{border-color:#5a5a5a}
+.skin{display:flex;align-items:center}
+.skin select{min-height:44px;border-radius:999px;padding:0 14px;border:1px solid var(--rule);background:rgb(var(--deep-rgb) / .55);color:var(--ink);font:500 12px var(--mono);letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -460,6 +504,7 @@ body.haspri main.wrap{padding-bottom:120px}
   <div class="brand"><h1 id="brand">Client Desk</h1><span class="live" aria-hidden="true"><i></i>LIVE</span><span class="clock" id="clock"></span><span class="asof" id="asof"></span></div>
   <nav class="tabs" aria-label="Views"><a href="#" data-v="overview">Overview</a><a href="#clients" data-v="clients">Clients</a><a href="#hours" data-v="hours">Hours</a></nav>
   <div class="search"><input id="q" type="search" list="clist" placeholder="Jump to a client" aria-label="Jump to a client"><datalist id="clist"></datalist></div>
+  <label class="skin" title="Theme"><span class="sr">Theme</span><select id="skin" aria-label="Theme"><option value="tactical">Tactical</option><option value="daylight">Daylight</option><option value="volt">Volt</option><option value="paper">Paper</option><option value="contrast">High contrast</option></select></label>
   <div class="deskbar" id="deskbar" hidden></div>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -515,8 +560,8 @@ const tag = (txt, cls = '') => `<span class="tag ${cls}">${esc(txt)}</span>`;
 const timeIn = s => { const m = /(\d{1,2})(?::(\d\d))?\s*(AM|PM)?\s*[-–]\s*(\d{1,2})(?::(\d\d))?\s*(AM|PM)/i.exec(s || ''); if (!m) return null;
   const to24 = (h, ap) => (+h % 12) + (ap.toUpperCase() === 'PM' ? 12 : 0);
   return {start: to24(m[1], m[3] || m[6]) * 60 + +(m[2] || 0), end: to24(m[4], m[6]) * 60 + +(m[5] || 0)}; };
-const actBtn = (cid, r, lab) => LIVE ? `<button class="act" data-act="session" data-cid="${esc(cid)}"${r ? ` data-date="${esc(r.date)}" data-start="${esc(r.start || '')}" data-min="${esc(r.min || '')}"` : ''}>${lab || 'Log or rebook'}</button>` : '';
-const wfBtn = (wf, cid, lab, extra) => LIVE ? `<button class="dbtn" data-wf="${esc(wf)}" data-cid="${esc(cid || '')}"${extra ? ` data-args="${esc(extra)}"` : ''}>${esc(lab)}</button>` : '';
+const actBtn = (cid, r, lab) => true ? `<button class="act" data-act="session" data-cid="${esc(cid)}"${r ? ` data-date="${esc(r.date)}" data-start="${esc(r.start || '')}" data-min="${esc(r.min || '')}"` : ''}>${lab || 'Log or rebook'}</button>` : '';
+const wfBtn = (wf, cid, lab, extra) => true ? `<button class="dbtn" data-wf="${esc(wf)}" data-cid="${esc(cid || '')}"${extra ? ` data-args="${esc(extra)}"` : ''}>${esc(lab)}</button>` : '';
 const firstName = cid => ((byId[cid] || {}).name || cid || '').split(/[ &]/)[0];
 
 function md(src) {
@@ -909,7 +954,7 @@ function clientView(cid, tab) {
       <div class="card fig"><span class="lab">Not yet in Workday</span><span class="big tnum" style="${c.workday_backlog ? 'color:var(--red)' : ''}">${fmt(c.workday_backlog)}<small>h</small></span><span class="small mute">Zoho is missing ${fmt(c.zoho_backlog)} h</span></div>
     </div>
     ${c.card_mismatch ? `<p class="small" style="color:var(--amb);margin:0 0 12px">${esc(c.card_mismatch)}. The ledger is the record; ask Claude to update the card.</p>` : ''}
-    ${LIVE ? `<div class="wfrow" aria-label="Workflows for ${esc(c.name)}"><span class="lab">Run with Claude</span>${wfBtn('client', c.client_id, 'Prep next session', 'prep')}${wfBtn('client', c.client_id, 'Draft check-in email', 'check-in')}${confirmOf(c) || (c.unlogged_recordings || []).length || !c.active ? wfBtn('process-session', c.client_id, 'Process latest meeting') : ''}
+    ${true ? `<div class="wfrow" aria-label="Workflows for ${esc(c.name)}"><span class="lab">Run with Claude</span>${wfBtn('client', c.client_id, 'Prep next session', 'prep')}${wfBtn('client', c.client_id, 'Draft check-in email', 'check-in')}${confirmOf(c) || (c.unlogged_recordings || []).length || !c.active ? wfBtn('process-session', c.client_id, 'Process latest meeting') : ''}
       <details class="morel inline"><summary>More</summary><div class="menu">${wfBtn('client', c.client_id, 'Drift check', 'drift')}${c.sessions_held ? '' : wfBtn('pre-discovery', c.client_id, 'Pre-discovery brief')}${wfBtn('wrap-up', c.client_id, 'Wrap-up')}${wfBtn('final-report', c.client_id, 'Final report')}</div></details></div>` : ''}
     <div class="ctabs" role="tablist" aria-label="Client sections">${CT.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-tab="${k}">${l}</button>`).join('')}</div>
     <div role="tabpanel" aria-labelledby="tab-${tab}">${{overview: cOverview, next: cNext, history: cHistory, hours: cHours, card: cCard}[tab](c)}</div>`;
@@ -988,10 +1033,10 @@ function mapPanel() {
   return `<div class="maphead"><h2>Area of operations // Wisconsin</h2><span class="meta">${pts.length} PLOTTED · ${un.length} NO LOCATION · CITY LEVEL</span></div>
    <div class="mapwrap"><svg viewBox="${-x0} ${-y0} ${W} ${H}" role="img" aria-label="Map of Wisconsin with a marker for each client location">
     <defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(92,200,255,.18)"/><stop offset="1" stop-color="rgba(92,200,255,0)"/></radialGradient>
-      <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(92,200,255,0)"/><stop offset="1" stop-color="rgba(92,200,255,.28)"/></linearGradient></defs>
+      <radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="0" style="stop-color:rgb(var(--acc-rgb) / .18)"/><stop offset="1" style="stop-color:rgb(var(--acc-rgb) / 0)"/></radialGradient>
+      <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:rgb(var(--acc-rgb) / 0)"/><stop offset="1" style="stop-color:rgb(var(--acc-rgb) / .28)"/></linearGradient></defs>
     ${g}<circle cx="${cx}" cy="${cy}" r="230" fill="url(#rg)"/>
-    ${[70, 140, 210].map(r => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(120,180,255,.10)" stroke-dasharray="3 5"/>`).join('')}
+    ${[70, 140, 210].map(r => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" style="stroke:rgb(var(--tint-rgb) / .10)" stroke-dasharray="3 5"/>`).join('')}
     <path class="cty-glow" d="${WI.counties}"/><path class="cty" d="${WI.counties}"/>
     <g class="sweep" style="transform-box:view-box;transform-origin:${cx}px ${cy}px"><path d="M${cx},${cy} L${cx + 240},${cy} A240,240 0 0,0 ${cx + 240 * Math.cos(-0.5)},${cy + 240 * Math.sin(-0.5)} Z" fill="url(#sw)"/></g>
     ${mk}</svg></div>
@@ -1059,10 +1104,13 @@ if (D) {
   const q = document.getElementById('q');
   q.addEventListener('change', () => { const s = q.value.trim().toLowerCase(); if (!s) return; const c = C.find(x => x.name.toLowerCase() === s) || C.find(x => (x.name + ' ' + x.business).toLowerCase().includes(s)); if (c) { location.hash = '#client-' + c.client_id; q.value = ''; q.blur(); } });
   DESK.bind({C, byId, EVENTS, bookingOf, esc, dlabel, route, LIVE, D, today});
-  if (LIVE) document.querySelector('nav.tabs').insertAdjacentHTML('beforeend', '<a href="#run" data-v="run">Workflows</a>');
+  document.querySelector('nav.tabs').insertAdjacentHTML('beforeend', '<a href="#run" data-v="run">Workflows</a>');
   if (D.last_autorun) asof.insertAdjacentHTML('beforeend', ` <span class="small" title="The after-meeting sweep">· auto-run ${esc(dlabel(D.last_autorun.slice(0, 10)))} ${esc(D.last_autorun.slice(11))}</span>`);
   if (LIVE) document.getElementById('foot').textContent = `Live from ${D.root || 'your SBAIC folder'}. Changes you stage wait in Review until you apply them.`;
   addEventListener('hashchange', route);
+  const skin = document.getElementById('skin');
+  skin.value = document.documentElement.dataset.skin || 'tactical';
+  skin.onchange = () => { const k = skin.value; if (k === 'tactical') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = k; try { localStorage.setItem('sbaic.skin', k); } catch (e) {} route(); };
   document.addEventListener('click', e => { const b = e.target.closest('[data-seeall]'); if (!b) return; const open = b.getAttribute('aria-expanded') !== 'true';
     b.previousElementSibling.querySelectorAll('li.xtra').forEach(li => li.hidden = !open); b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Show fewer' : `See all ${b.previousElementSibling.children.length}`; });
   route();
@@ -1120,7 +1168,9 @@ const DESK = (() => {
       const r = await sbaic(cmd);
       if (r.code !== 0) { await log(a, 'failed', (r.err || r.out).trim().slice(0, 300)); return (r.err || r.out || 'The command failed.').trim(); }
     }
-    await moveTo(a, '_done'); await log(a, 'applied'); return '';
+    await moveTo(a, '_done'); await log(a, 'applied');
+    if (a.then) startWorkflow(a.then.wf, a.then.args, a.then.title);
+    return '';
   }
   async function count() {
     const n = (await staged()).length, b = document.getElementById('rvbtn');
@@ -1151,13 +1201,15 @@ const DESK = (() => {
     } catch (e) { note = 'Could not read your SBAIC folder: ' + (e && (e.code || e.message) || e); warn = true; return null; }
   }
 
+  const ICON_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
   /* ----- header bar ----- */
   async function chrome() {
     const bar = document.getElementById('deskbar'); if (!bar) return;
     let html = '';
     if (live) html = `<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn ic" data-desk="refresh" title="Refresh: re-read your files" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>`;
-    else if (desk && desk.fs && desk.permissions) html = `<button class="dbtn on" data-desk="enable">Turn on live mode</button>` + (root ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '');
-    else if (desk && desk.install) { let st = 'unavailable'; try { st = await desk.install.state(); } catch (e) {} if (st === 'available') html = `<button class="dbtn on" data-desk="install">Install as app</button>`; }
+    else if (desk && desk.fs && desk.permissions) html = `<a class="dbtn" id="rvbtn" href="#review">Review</a><button class="dbtn on" data-desk="enable">Turn on live mode</button>` + (root ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '');
+    else { let st = 'unavailable'; if (desk && desk.install) { try { st = await desk.install.state(); } catch (e) {} }
+      html = `<a class="dbtn" id="rvbtn" href="#review">Review</a>` + (st === 'available' ? `<button class="dbtn on" data-desk="install">Install as app</button>` : '') + `<button class="dbtn ic" data-desk="howto" title="Settings and live mode" aria-label="Settings">${ICON_S}</button>`; }
     if (note) html += `<span class="desknote${warn ? ' warn' : ''}">${E(note)}</span>`;
     bar.innerHTML = html; bar.hidden = !html;
     if (live) count();
@@ -1207,6 +1259,61 @@ const DESK = (() => {
   }
   function flash(msg, bad) { const bar = document.getElementById('deskbar'); let n = bar.querySelector('.desknote'); if (!n) { n = document.createElement('span'); bar.appendChild(n); } n.className = 'desknote' + (bad ? ' warn' : ''); n.textContent = msg; }
 
+  /* ----- not live yet: how to turn it on ----- */
+  function howTo(what) {
+    const d = dlg(), can = desk && desk.permissions, inst = desk && desk.install;
+    d.innerHTML = `<form method="dialog"><h3 id="dlg-h">${E(what || 'This runs in the Client Desk app')}</h3>
+      <p class="small" style="margin:8px 0 0">You are looking at a read-only copy. Buttons that change your files or run Claude work in the Client Desk app on your PC, where it can reach your SBAIC folder.</p>
+      <ol class="small steps"><li>Open this page's link in the <b>Claude desktop app</b> on your PC (not a browser tab or phone).</li>
+        <li>Press <b>Install as app</b> at the top of the page, then open <b>Client Desk</b> from your apps.</li>
+        <li>Press <b>Turn on live mode</b> and allow full access. It reads your SBAIC folder in your home folder; change it in Settings if yours is elsewhere.</li>
+        <li>The Workflows tab, Review, New client and every Log button then run for real. Nothing is sent or submitted without your press.</li></ol>
+      <div class="btns"><button type="button" data-x>Close</button>${inst ? '<button type="button" class="primary" data-i>Install as app</button>' : can ? '<button type="button" class="primary" data-l>Turn on live mode</button>' : ''}</div></form>`;
+    d.querySelector('[data-x]').onclick = () => d.close();
+    const i = d.querySelector('[data-i]'); if (i) i.onclick = async () => { try { await desk.install.request(); } catch (x) {} };
+    const l = d.querySelector('[data-l]'); if (l) l.onclick = async () => { try { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') location.reload(); } catch (x) {} };
+    if (!d.open) d.showModal();
+  }
+
+  /* ----- new client: application, Review, then Claude intake ----- */
+  function newClient() {
+    if (!live) return howTo('New client runs in the Client Desk app');
+    const d = dlg();
+    d.innerHTML = `<form method="dialog"><h3 id="dlg-h">New client</h3>
+      <p class="small mute" style="margin:0">Adds the client in Review. When you apply it, Claude files the application, researches the business from public sources and drafts the pre-discovery brief. Nothing is sent.</p>
+      <div class="fields"><label>Full name <input name="name" required maxlength="80"></label><label>Business <input name="biz" maxlength="120"></label></div>
+      <div class="fields"><label>Email(s) <input name="em" placeholder="a@b.com; c@d.com"></label><label>Website <input name="web" placeholder="https://"></label></div>
+      <fieldset class="seg"><legend class="small mute" style="padding:0;margin-bottom:8px">Where is the application?</legend>
+        <label><input type="radio" name="src" value="paste" checked> Paste it here</label><label><input type="radio" name="src" value="teams"> Find it in Teams</label></fieldset>
+      <div class="fields" data-for="paste"><label>Application text <textarea name="app" rows="6" placeholder="Paste the application or intake form answers"></textarea></label></div>
+      <p class="small mute" data-for="teams" hidden style="margin:12px 0 0">Claude Code opens in a window, finds the application in Teams through your browser and asks you before each step.</p>
+      <div class="btns"><button type="button" data-x>Cancel</button><button type="submit" class="primary">Add to Review</button></div></form>`;
+    const f = d.querySelector('form');
+    const sync = () => f.querySelectorAll('[data-for]').forEach(x => x.hidden = x.dataset.for !== f.src.value);
+    f.addEventListener('change', sync); sync();
+    d.querySelector('[data-x]').onclick = () => d.close();
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const v = k => f[k].value.trim(), name = v('name'), teams = f.src.value === 'teams';
+      if (!name) return;
+      const slug = name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      try {
+        let file = '';
+        if (!teams && (v('app') || v('web'))) {
+          await desk.fs.mkdir(P(root, '_intake'), {recursive: true});
+          file = `_intake/${slug}_application.md`;
+          await desk.fs.writeFile(P(root, file), `# Application: ${name}\n\nBusiness: ${v('biz') || 'to confirm'}\nEmail: ${v('em') || 'to confirm'}\nWebsite: ${v('web') || 'none given'}\nSaved from Client Desk ${new Date().toLocaleString()}\n\n${v('app')}\n`, 'utf8');
+        }
+        await stage({kind: 'new-client', client_id: '', client: name,
+          summary: `Add ${name}${v('biz') ? ' (' + v('biz') + ')' : ''} as a new client, then ${teams ? 'find the application in Teams' : 'file the application'}, research the business and draft the pre-discovery brief`,
+          commands: [['new-client', name, ...(v('biz') ? ['--business', v('biz')] : []), ...(v('em') ? ['--emails', v('em').replace(/\s*[,;]\s*/g, ';')] : [])]],
+          then: {wf: 'intake', args: [name, ...(file ? [file] : []), ...(teams ? ['--window'] : [])], title: `${name}: new client intake`}});
+        d.close(); location.hash = '#review';
+      } catch (e) { flash('Could not save it: ' + (e.code || e.message || e), true); }
+    };
+    d.showModal();
+  }
+
   /* ----- settings ----- */
   async function settings() {
     const d = dlg(); let cc = 'Checking…', ar = 'Checking…';
@@ -1229,7 +1336,7 @@ const DESK = (() => {
 
   /* ----- review view ----- */
   async function reviewView(app) {
-    if (!live) { app.innerHTML = '<section><p class="empty">Review works in the Client Desk app with live mode on.</p></section>'; return; }
+    if (!live) { app.innerHTML = '<section><div class="sec-h"><h2>Review</h2><p>Changes you stage from the calendar, a client page or New client wait here until you apply them.</p></div><div class="card pad"><p style="margin:0 0 12px">Review reads and applies changes in your SBAIC folder, so it works in the Client Desk app on your PC.</p><button class="dbtn" data-desk="howto">How to turn on the live app</button></div></section>'; return; }
     app.innerHTML = '<section><div class="sec-h"><h2>Review</h2><p>Loading…</p></div></section>';
     const list = await staged(); if (location.hash !== '#review') return; primaryFor('review');
     const card = a => `<div class="card rv" data-id="${E(a.id)}"><div class="hd"><strong>${E(a.summary)}</strong><a href="#client-${E(a.client_id)}" class="small">${E(a.client)}</a><span class="small mute">staged ${E(new Date(a.created).toLocaleString())}</span></div>
@@ -1249,6 +1356,7 @@ const DESK = (() => {
         el && el.remove();
       }
       if (b.dataset.rv === 'discard') { count(); app.querySelectorAll('[data-rv]').forEach(x => x.disabled = false); if (!app.querySelector('.rv')) reviewView(app); return; }
+      if (todo.some(a => a.then)) return;  // a Claude run started; it shows in Workflows
       location.reload();
     };
   }
@@ -1301,16 +1409,19 @@ const DESK = (() => {
   }
   async function schedState() {
     if (schedCache) return schedCache;
+    if (!live) return 'Needs the Client Desk app';
     const r = await sbaic(['schedule', 'status']); const o = (r.out || '').trim();
     schedCache = o === 'on' ? 'On, every 30 minutes' : o === 'off' ? 'Off' : 'Not available here';
     return schedCache;
   }
   async function runView(app) {
-    if (!live) { app.innerHTML = '<section><p class="empty">Workflows run in the Client Desk app with live mode on.</p></section>'; return; }
     const D = ctx.D, act = ctx.C.filter(c => c.active);
     const opt = act.map(c => `<option value="${E(c.client_id)}">${E(c.name)}</option>`).join('');
     app.innerHTML = `<section><div class="sec-h"><h2>Workflows</h2><p>Run the plugin from here. Anything that changes the ledger waits in Review; anything that sends stays a draft until you send it.</p></div>
+      ${live ? '' : '<div class="card pad notlive"><strong>Read-only copy.</strong> These buttons run in the Client Desk app on your PC. <button class="dbtn" data-desk="howto">How to turn it on</button></div>'}
       <div class="wfgrid">
+        <div class="card pad"><h3>New client</h3><p class="small">From their application to a client card, a ledger row and a pre-discovery brief with business research. The client is added through Review; the application can be pasted or found in Teams.</p>
+          <div class="btns" style="margin-top:12px"><button class="dbtn" data-desk="newclient">+ New client</button></div></div>
         <div class="card pad"><h3>After each meeting</h3>
           <p class="small">Auto-run checks every 30 minutes. One hour after a meeting ends it files the Teams recording, stages the session log with the recorded minutes for Review, files new transcripts and refreshes this desk. A session that is already logged is never logged twice.</p>
           <dl class="kv2"><dt>Status</dt><dd id="schedst">Checking…</dd><dt>Last run</dt><dd>${E(D.last_autorun || 'Not yet')}</dd></dl>
@@ -1340,6 +1451,7 @@ const DESK = (() => {
     schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; });
     app.onclick = async e => {
       const b = e.target.closest('[data-q],[data-cw],[data-cg],[data-run]'); if (!b) return;
+      if (!live) return howTo(`${b.textContent.trim()} runs in the Client Desk app`);
       if (b.dataset.q) { const q = QUICK.find(x => x[0] === b.dataset.q); const j = await runJob(q[1], q[3], 'plugin script'); if (j.status === 'done' && ['autorun', 'file-inbox', 'cards'].includes(q[0])) flash(`Finished: ${q[1]}. Press Refresh to see it.`); return; }
       if (b.dataset.cw) { const cid = document.getElementById('wfc').value; const c = ctx.byId[cid]; startWorkflow(b.dataset.cw, [cid, ...(b.dataset.a ? [b.dataset.a] : [])], `${c ? c.name + ': ' : ''}${b.textContent}`); return; }
       if (b.dataset.cg) { const [k, l, , a] = CLAUDE[+b.dataset.cg]; startWorkflow(k, a, l); return; }
@@ -1359,7 +1471,7 @@ const DESK = (() => {
   }
   async function primaryFor(view, h) {
     const tok = ++priTok;
-    if (!live) return setPri(null);
+    if (!live) return setPri(view === 'hours' ? null : view === 'clients' ? {label: '+ New client', run: () => newClient()} : {label: 'Turn on the live app', run: () => howTo()});
     let p = null;
     const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
     const logOf = e => ({label: `Log ${ctx.byId[e.cid].name.split(' ')[0]}, ${ctx.dlabel(e.date)}`, run: () => openSession(e.cid, e.rec ? {...e.rec, date: e.date} : null)});
@@ -1371,6 +1483,8 @@ const DESK = (() => {
       const cid = h.slice(7).split('/')[0], c = ctx.byId[cid];
       if (c) { const e = ctx.EVENTS.filter(x => x.cid === cid && (x.kind === 'confirm' || x.kind === 'rec')).sort((a, b) => b.date.localeCompare(a.date))[0];
         p = e ? logOf(e) : c.active ? {label: 'Process latest meeting', run: () => startWorkflow('process-session', [cid], c.name + ': Process latest meeting')} : null; }
+    } else if (view === 'clients') {
+      p = {label: '+ New client', run: () => newClient()};
     } else if (view === 'review') {
       const n = (await staged()).length;
       if (n) p = {label: n === 1 ? 'Apply this change' : `Apply all ${n}`, run: () => { const b = document.querySelector('[data-rv=all]'); b && b.click(); }};
@@ -1387,6 +1501,7 @@ const DESK = (() => {
   /* ----- clicks anywhere ----- */
   document.addEventListener('click', async e => {
     if (e.target.closest('[data-pri]') && priRun) { e.preventDefault(); priRun(); return; }
+    const a0 = e.target.closest('[data-act],[data-wf]'); if (a0 && !live) { e.preventDefault(); howTo(`${a0.textContent.trim()} runs in the Client Desk app`); return; }
     const a = e.target.closest('[data-act]'); if (a && live) { e.preventDefault(); openSession(a.dataset.cid, a.dataset.date ? {date: a.dataset.date, start: a.dataset.start, min: +a.dataset.min || null} : null); return; }
     const wf = e.target.closest('[data-wf]'); if (wf && live) { e.preventDefault(); const c = ctx.byId[wf.dataset.cid];
       startWorkflow(wf.dataset.wf, wf.dataset.cid ? [wf.dataset.cid, ...(wf.dataset.args ? wf.dataset.args.split(' ') : [])] : [], (c ? c.name + ': ' : '') + wf.textContent.trim()); return; }
@@ -1395,6 +1510,8 @@ const DESK = (() => {
     const w = k.dataset.desk;
     if (w === 'refresh') location.reload();
     else if (w === 'settings') settings();
+    else if (w === 'howto') howTo();
+    else if (w === 'newclient') newClient();
     else if (w === 'install') { try { await desk.install.request(); } catch (x) {} }
     else if (w === 'enable') { try { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') location.reload(); else flash('Live mode needs full access. The page stays a snapshot.', true); } catch (x) { flash('Could not turn on live mode here.', true); } }
   });

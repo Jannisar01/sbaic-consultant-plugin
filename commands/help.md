@@ -9,6 +9,7 @@ Show this table, then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py" statu
 | Once | `/sbaic:setup` | Builds your workspace and asks for your name, paths and systems |
 | New client | `/sbaic:new-client` | Client folder, ledger row, intake notes |
 | Before discovery | `/sbaic:pre-discovery` | Internal pre-discovery brief from the intake survey |
+| New client from an application | `/sbaic:intake` | Finds the application (file or Teams), sets up the client, researches the business, writes the pre-discovery brief |
 | After meetings | `/sbaic:after-meetings` | Copies recordings, downloads transcripts from Teams, files them |
 | Per meeting | `/sbaic:process-session` | Analysis, brief, claim check, HTML, Next Steps, hours |
 | Any time | `/sbaic:catch-up` | Reads email, calendar and chats; drafts replies; sends only what you approve |

@@ -676,12 +676,13 @@ HEADLESS_RULES = ("You are running headless from Client Desk with nobody watchin
                   "would send goes into outbox/ as a numbered draft. Where the workflow says to ask the consultant, "
                   "write the question under a heading 'Ask you' at the end of your reply and carry on with what is "
                   "safe, or stop. Never edit, move or delete anything in a source/ folder.")
-HEADLESS_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Task", "Agent", "TodoWrite",
+HEADLESS_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Task", "Agent", "TodoWrite", "WebSearch", "WebFetch",
                   "Bash(py:*)", "Bash(python:*)", "Bash(python3:*)"]
 WORKFLOWS = {  # name: (needs client, safe to run headless)
     "process-session": (True, True), "pre-discovery": (True, True), "client": (True, True),
     "wrap-up": (True, True), "final-report": (True, True), "check": (False, True), "week": (False, True),
     "after-meetings": (False, False), "catch-up": (False, False), "log": (True, True), "new-client": (False, True),
+    "intake": (True, True),
 }
 
 
