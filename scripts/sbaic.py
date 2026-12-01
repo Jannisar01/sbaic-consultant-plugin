@@ -753,6 +753,31 @@ def cmd_claude(args):
 TASK_NAME = "SBAIC Client Desk auto-run"
 
 
+def task_xml(exe: Path, arguments: str, workdir: Path) -> str:
+    """Task Scheduler definition: every 30 minutes, also on battery, catches up after sleep, never two at once."""
+    from xml.sax.saxutils import escape as x
+    start = dt.datetime.now().replace(second=0, microsecond=0).isoformat()
+    return f"""<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>SBAIC Client Desk after-meeting sweep</Description></RegistrationInfo>
+  <Triggers><TimeTrigger><StartBoundary>{start}</StartBoundary><Enabled>true</Enabled>
+    <Repetition><Interval>PT30M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger></Triggers>
+  <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+    <ExecutionTimeLimit>PT2H</ExecutionTimeLimit>
+    <Enabled>true</Enabled>
+  </Settings>
+  <Actions Context="Author"><Exec><Command>{x(str(exe))}</Command><Arguments>{x(arguments)}</Arguments><WorkingDirectory>{x(str(workdir))}</WorkingDirectory></Exec></Actions>
+</Task>
+"""
+
+
 def cmd_schedule(args):
     """Turn the after-meeting auto-run on or off (Windows Task Scheduler, every 30 minutes)."""
     import subprocess
@@ -779,13 +804,9 @@ def cmd_schedule(args):
         return
     pyw = Path(sys.executable).with_name("pythonw.exe")
     exe = pyw if pyw.is_file() else Path(sys.executable)
-    tr = f'"{exe}" "{script}" --root "{root}" autorun' + (" --claude" if args.claude else "")
-    if len(tr) > 260:
-        cmdf = root / ".sbaic" / "autorun.cmd"
-        cmdf.write_text(f'@echo off\r\n{tr}\r\n', encoding="utf-8")
-        tr = f'"{cmdf}"'
-    r = subprocess.run(["schtasks", "/Create", "/F", "/SC", "MINUTE", "/MO", "30", "/TN", TASK_NAME, "/TR", tr],
-                       capture_output=True, text=True)
+    xf = root / ".sbaic" / "autorun_task.xml"
+    xf.write_text(task_xml(exe, f'"{script}" --root "{root}" autorun' + (" --claude" if args.claude else ""), root), encoding="utf-16")
+    r = subprocess.run(["schtasks", "/Create", "/F", "/TN", TASK_NAME, "/XML", str(xf)], capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("Could not schedule it: " + (r.stderr or r.stdout).strip())
     cf = root / ".sbaic" / "config.json"
@@ -1244,6 +1265,74 @@ def cmd_validate(args):
     print(f"{n} gap(s). Saved {rep.relative_to(root)}")
 
 
+def cmd_doctor(args):
+    """One health check for the desk and for you: every dependency the after-meeting loop needs."""
+    import subprocess
+    root = need_root(args)
+    cfg = load_config(root)
+    st = load_state(root)
+    now = dt.datetime.now()
+    out = []
+
+    def add(key, label, level, detail):
+        out.append({"key": key, "label": label, "level": level, "detail": detail})
+
+    def age(p: Path):
+        try:
+            return (now - dt.datetime.fromtimestamp(p.stat().st_mtime)).total_seconds() / 3600
+        except OSError:
+            return None
+
+    def ago(h):
+        return "never" if h is None else f"{h * 60:.0f} min ago" if h < 1 else f"{h:.0f} h ago" if h < 48 else f"{h / 24:.0f} days ago"
+
+    add("python", "Python", "ok", f"Python {sys.version.split()[0]}")
+    exe = claude_bin(cfg)
+    ver = ""
+    if exe:
+        try:
+            ver = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=30).stdout.strip().splitlines()[0]
+        except Exception:
+            ver = ""
+    add("claude", "Claude Code", "ok" if exe else "bad",
+        f"Claude Code {ver}".strip() if exe else "Not found. Install Claude Code, or set claude_cmd in .sbaic/config.json.")
+    rd = Path(os.environ.get("SBAIC_RECORDINGS_DIR") or cfg.get("recordings_dir") or "")
+    try:
+        ok = bool(str(rd)) and str(rd) != "." and rd.is_dir()
+        mp4 = list(rd.glob("*.mp4")) if ok else []
+    except OSError:
+        ok, mp4 = False, []
+    cloud = sum(1 for f in mp4 if cloud_only(f))
+    add("recordings", "Teams recordings", "ok" if ok else "warn",
+        (f"{len(mp4)} recordings in {rd}" + (f", {cloud} only in OneDrive (minutes come from the cache)" if cloud else "")) if ok
+        else "Folder not set or not reachable. Set recordings_dir in .sbaic/config.json.")
+    if os.name == "nt":
+        q = subprocess.run(["schtasks", "/Query", "/TN", TASK_NAME, "/V", "/FO", "LIST"], capture_output=True, text=True)
+        on = q.returncode == 0
+        last = st.get("last_autorun", "")
+        lh = (now - dt.datetime.strptime(last, "%Y-%m-%d %H:%M")).total_seconds() / 3600 if last else None
+        lvl = "ok" if on and lh is not None and lh < 2 else "warn"
+        add("autorun", "Auto-run", lvl, ("On, every 30 minutes" if on else "Off") + f". Last sweep {ago(lh)}." + (" It should run every 30 minutes; check that the PC was awake." if on and (lh is None or lh >= 2) else ""))
+    else:
+        add("autorun", "Auto-run", "warn", "Scheduling is set up from Windows.")
+    lh = min((h for h in (age(ledger(root, n)) for n in ("clients", "sessions", "hours")) if h is not None), default=None)
+    add("ledger", "Ledger", "ok" if lh is not None else "bad", f"Last change {ago(lh)}" if lh is not None else "ledger/ files missing")
+    dh = age(root / "reports" / "dashboard_data.json")
+    add("desk", "Desk data", "ok" if dh is not None and dh < 1 else "warn", f"Built {ago(dh)}")
+    sd = root / "ledger" / "_staged"
+    n = len(list(sd.glob("*.json"))) if sd.is_dir() else 0
+    add("staged", "Waiting in Review", "warn" if n else "ok", f"{n} change{'s' if n != 1 else ''}" if n else "Nothing waiting")
+    g = gaps(root, cfg)
+    ng = sum(len(v) for v in g.values())
+    add("gaps", "Workspace gaps", "warn" if ng else "ok", f"{ng} found by validate" if ng else "None")
+    if getattr(args, "json", False):
+        print(json.dumps(out))
+        return
+    mark = {"ok": "OK  ", "warn": "WARN", "bad": "FAIL"}
+    for c in out:
+        print(f"{mark[c['level']]}  {c['label']}: {c['detail']}")
+
+
 def cmd_status(args):
     root = find_root(getattr(args, "root", None))
     if not root:
@@ -1449,6 +1538,8 @@ def main(argv=None):
     s = sub.add_parser("schedule", help="turn the after-meeting auto-run on or off (Windows Task Scheduler)")
     s.add_argument("action", choices=["on", "off", "status"]); s.add_argument("--claude", action="store_true")
     s.set_defaults(f=cmd_schedule)
+    s = sub.add_parser("doctor", help="health check: Python, Claude Code, recordings, auto-run, ledger, desk data")
+    s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_doctor)
     s = sub.add_parser("status"); s.add_argument("--hook", action="store_true"); s.set_defaults(f=cmd_status)
 
     s = sub.add_parser("update-client"); s.add_argument("client")

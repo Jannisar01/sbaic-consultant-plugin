@@ -68,6 +68,8 @@ Setup only adds files. It never changes or deletes anything already in the folde
 
 **New client and themes.** **New client** (Clients page, or Workflows) takes the name, business, email and the application, either pasted or found in Teams, and adds the client through Review. Applying it runs `/sbaic:intake`, which files the application, researches the business from public sources and drafts the pre-discovery brief. The header has a theme picker: Tactical, Daylight, Volt, Paper and High contrast, each checked for 4.5:1 text contrast. Opened anywhere other than the desktop app, the page still shows every button; pressing one explains how to turn on the live app.
 
+**Health check and activity.** `python scripts/sbaic.py doctor` checks Python, Claude Code, the recordings folder, auto-run, the ledger, desk data, Review and workspace gaps. The Workflows tab shows the same checks under System, and an Activity log of every staged, applied, discarded or failed change from `ledger/actions.csv`. Auto-run is registered from a Task Scheduler definition that also runs on battery, catches up after sleep and never starts twice at once. Keyboard: `g` then `o`, `c`, `h`, `w` or `r` to move, `n` for a new client, `?` for the list.
+
 ![Dashboard overview built from a sample workspace with made-up clients](docs/dashboard-sample.png)
 
 ## Client card and client agent
