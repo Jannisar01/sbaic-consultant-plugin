@@ -1,0 +1,17 @@
+---
+description: New client from their application - find the application (saved file or Teams), set up the client, research the business, write the pre-discovery brief.
+argument-hint: "\"First Last\" [application file]"
+---
+**Find your sources first.** S = `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py"`. Run `S where --client "<client>"` and use the places it prints, following `sbaic-rules` > Finding things. If a place you need shows NO LINK, NOT SET or BROWSER and the browser can't reach it, stop and tell the consultant which one and the fix it prints; don't conclude the thing doesn't exist.
+
+
+Take a new client from application to pre-discovery brief for `$ARGUMENTS`. Follow the `sbaic-rules` and `client-briefs` skills. Never contact the client and never send anything.
+
+1. **Find the application.** In order: the file named in the arguments; a file in `_intake/` whose name matches the client or business; the application in the client's `01_Meetings/01_Pre_Discovery/source/`. Otherwise get it from the **intake queue** (config `intake_queue`, see `browser-workflows` > Intake queue): the director drops each assigned client into a folder named after the **business** (not the person) in the team's Files, and the application PDF is inside it. Match on the business name from the ledger or the assignment email. Open the PDF, read it, download a copy, and save it as `_intake/<First_Last>_application.pdf` (plus a text summary `_intake/<First_Last>_application.md`). Read only: never move, rename, delete or comment in the queue. If the browser can't reach the team (wrong account signed in, or no browser), ask the consultant to download the PDF from that folder and drop it in `_intake/` or the chat. If there is still nothing, stop and list what you need under **Ask you**.
+2. **Client.** If the client is not in `ledger/clients.csv`, run `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py" new-client "<Full Name>" --business "<Business>" --emails "<emails>"` using only what the application says. If the Client Desk already staged that row, do not create it again.
+3. **File the application.** Create the pre-discovery meeting if missing (`sbaic.py new-meeting <client> Pre_Discovery`) and copy the application into its `source/` folder. Never edit or delete anything in `source/` afterwards.
+4. **Intake notes.** Summarize the application into `00_Client_Profile/intake.md` and `client_overview.md`. Use only what it says; mark anything unclear as "to confirm".
+5. **Research the business.** Look at public information only: the business website, listings (Google, Yelp, state registry), social pages and recent news. Cite every item with its link and keep it short. Never search for personal information about the owner.
+6. **Pre-discovery brief.** Write `01_Meetings/01_Pre_Discovery/brief/pre_discovery_brief.md` from `01_TEMPLATES/pre_discovery_brief.md`: working hypotheses, discovery questions and a 60-minute agenda. Every item is an assumption until discovery.
+7. **Status.** If the client is still at 1.x, `sbaic.py update-client <client> --phase "2. Onboarding" --step 2.01 --note "Application filed, pre-discovery brief drafted"`, then `sbaic.py card <client>`. Never move a client back to an earlier step (if discovery is already booked, keep the step and add only the note).
+8. **Report** in a few lines: what the application says, the top three hypotheses, the file paths, and anything missing under **Ask you**. Offer the start email (step 2.02) as a draft in `outbox/`; do not send it.

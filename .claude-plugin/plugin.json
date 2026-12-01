@@ -1,6 +1,6 @@
 {
   "name": "sbaic",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Starter kit for Small Business AI Center consultants: workspace setup, the full engagement lifecycle (intake to final report), transcript filing, hours and billing, and browser-based Outlook and Teams workflows with send-only-on-approval.",
   "author": {
     "name": "SBAIC"

@@ -7,6 +7,25 @@ description: SBAIC consulting rules for any client work in an SBAIC workspace. U
 
 These are the standing rules for Small Business AI Center consulting. They apply in every SBAIC workspace (a folder with `.sbaic/config.json`). Read the consultant's settings with `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py" config` when you need names, paths or billing numbers.
 
+## 0. Finding things (read before looking for any file)
+Run `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py" where` (add `--client <name>` for one client) before you look for anything. It prints every place this workspace keeps things, whether each is reachable right now, and the next step when one is not. Use those paths; never guess them.
+
+| You need | Look here, in this order | If none has it |
+|---|---|---|
+| A client's application | the file named in the request; `_intake/` (client or business name); `01_Meetings/01_Pre_Discovery/source/`; the **intake queue** in Teams (config `intake_queue.where`), folder named after the **business**, PDF inside | Ask the consultant to download the PDF from the queue folder into `_intake/` |
+| A meeting transcript | the meeting's `analysis/transcript_clean_*`; its `source/`; the transcript inbox; the downloads folder (then `sbaic.py file-inbox`); Teams meeting recap > Transcript | List the meeting under **Ask you**; never write content without a transcript |
+| How long a meeting ran | `meeting.json` `actual_min`; the transcript duration; the Teams recording length (`sbaic.py autorun --dry-run` shows it); the calendar slot, labeled as an estimate | Ask |
+| Who a client is, their emails | `ledger/clients.csv` (name, aliases, emails); `CLIENT.md`; `00_Client_Profile/` | Ask |
+| Dates, sessions, hours | `ledger/sessions.csv` and `ledger/hours.csv` only, never memory or the card text | Ask |
+| Email threads | Outlook web, one search per ledger address and alias; then Teams chat | Say which searches you ran |
+| Upcoming meetings | `ledger/clients.csv` `next_meeting`; the Outlook calendar | Ask |
+| Drafts waiting to send | `outbox/` | |
+
+Rules:
+- Say something does not exist only after checking every place in its row, and list the places you checked.
+- **Unreachable is not missing.** If Teams or Outlook opens the wrong Microsoft account, the team or folder is not listed, OneDrive is not synced, or there is no browser, stop and say exactly that, with the fix: switch to the work account (config `work_email`), or have the consultant download the file into `_intake/` or the transcript inbox. Never conclude "there is no application" or "there is no transcript" from an unreachable place.
+- When you find something in a new place, tell the consultant so `intake_queue`, `recordings_dir` or the site map can be updated.
+
 ## 1. Positioning
 SBAIC helps small business owners understand AI, find practical workflows, evaluate tools and prototype responsibly.
 - Business before tools. Discovery is not a demo.

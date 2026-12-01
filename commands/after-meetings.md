@@ -2,6 +2,8 @@
 description: After a day of sessions - copy recordings, get transcripts from Teams, file everything, queue briefs.
 argument-hint: "[since YYYY-MM-DD]"
 ---
+**Find your sources first.** S = `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py"`. Run `S where` and use the places it prints, following `sbaic-rules` > Finding things. If a place you need shows NO LINK, NOT SET or BROWSER and the browser can't reach it, stop and tell the consultant which one and the fix it prints; don't conclude the thing doesn't exist.
+
 
 Run the after-meetings sweep. Follow `browser-workflows` and `sbaic-rules`. Let S = `python "${CLAUDE_PLUGIN_ROOT}/scripts/sbaic.py"`.
 

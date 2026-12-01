@@ -1,0 +1,1835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try { const k = localStorage.getItem('sbaic.skin'); if (k && k !== 'tactical') document.documentElement.dataset.skin = k; } catch (e) {}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Client Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Client Desk. One page per question:
+   Overview  = what is happening this month (calendar), how the practice is doing (4 figures), what needs me (queue), every client at a glance (board)
+   Client    = one engagement, in tabs, most recent first
+   Hours     = where the time went and what is not entered yet
+   Colours: time type is one blue ramp (meetings darkest), entry status is traffic-light, action is red. Nothing else is coloured. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f9,#121417);--card:light-dark(#ffffff,#1b1f23);--sunk:light-dark(#eef0f3,#171a1e);
+--ink:light-dark(#101318,#eceff2);--mute:light-dark(#5b6570,#9aa4ae);--faint:light-dark(#8a939c,#6d7781);--rule:light-dark(#dde1e6,#2c3238);
+--acc:light-dark(#2449c9,#86a6ff);--accbg:light-dark(#e8edfc,#1e2944);
+--red:light-dark(#c8231a,#ff6b60);--redbg:light-dark(#fdeceb,#3a1e1c);--amb:light-dark(#9a5d00,#f2b552);--ambbg:light-dark(#fdf3e2,#382c17);
+--grn:light-dark(#18794e,#4cc38a);--grnbg:light-dark(#e6f5ee,#16301f);
+--t-eng:light-dark(#1b2f7a,#a9bcff);--t-prep:light-dark(#3f68e0,#6f8ff0);--t-adm:light-dark(#93aaf0,#3f58a8);--t-int:light-dark(#c9d1dc,#3b434c);
+--on-eng:light-dark(#ffffff,#0d1530);
+--shadow:0 1px 2px rgb(0 0 0/.06),0 2px 8px rgb(0 0 0/.04)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14.5px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.015em;line-height:1.15;margin:0}
+h1{font-size:22px;font-weight:700}h2{font-size:18px;font-weight:600}h3{font-size:15px;font-weight:600}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.tnum{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.small{font-size:12.5px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+header.top .wrap{display:flex;align-items:center;gap:12px 16px;min-height:56px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto;flex-wrap:wrap}
+.brand .asof{font-size:12.5px;color:var(--mute)}
+nav.tabs{display:flex;gap:2px;background:var(--sunk);padding:3px;border-radius:9px}
+nav.tabs a{padding:5px 12px;border-radius:7px;color:var(--mute);font-weight:500;font-size:13.5px}
+nav.tabs a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:var(--shadow);text-decoration:none}
+.search input{width:190px;padding:7px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
+main{padding:20px 16px 60px}
+section{margin-bottom:28px}
+.sec-h{display:flex;align-items:baseline;gap:4px 12px;margin-bottom:12px;flex-wrap:wrap}
+.sec-h p{margin:0;color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
+.pad{padding:16px}
+/* calendar */
+.calbox{display:grid;grid-template-columns:minmax(0,1fr) 320px;overflow:hidden}
+.cal-main{padding:14px 14px 12px;border-right:1px solid var(--rule)}
+.cal-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.cal-bar h2{min-width:150px}
+.navbtn{border:1px solid var(--rule);background:var(--card);border-radius:8px;padding:4px 10px;font-size:13px;min-width:34px}
+.navbtn:hover{background:var(--sunk)}
+.legend{display:flex;gap:12px;margin-left:auto;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.grid{display:grid;grid-template-columns:minmax(0,.6fr) repeat(5,minmax(0,1fr)) minmax(0,.6fr);border-top:1px solid var(--rule);border-left:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.dow{font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--sunk)}
+.day{position:relative;min-height:88px;padding:5px 6px 6px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);cursor:pointer;display:flex;flex-direction:column;gap:3px;outline-offset:-2px}
+.day:hover{background:color-mix(in srgb,var(--sunk) 60%,transparent)}
+.day.wknd{background:color-mix(in srgb,var(--sunk) 45%,transparent)}
+.day.out{background:var(--sunk)}.day.out .dn{color:var(--faint)}
+.day.sel{box-shadow:inset 0 0 0 2px var(--acc)}
+.day .top{display:flex;align-items:center;gap:6px}
+.dn{font-size:12.5px;font-weight:600;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;flex:none}
+.day.today .dn{background:var(--acc);color:#fff}
+.dh{margin-left:auto;font-size:11px;color:var(--mute)}
+.dbar{display:flex;height:3px;border-radius:2px;overflow:hidden;background:var(--sunk);margin-bottom:1px}
+.dbar i{display:block;height:100%}
+.chip{display:block;width:100%;text-align:left;border:0;border-radius:5px;padding:2px 6px;font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip b{font-weight:600;opacity:.85}
+.k-held{background:var(--accbg);color:var(--ink)}
+.k-booked{background:var(--acc);color:light-dark(#fff,#0d1530)}
+.k-confirm{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1.5px var(--amb)}
+.k-noshow{background:var(--redbg);color:var(--red);text-decoration:line-through}
+.k-rec{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1.5px var(--amb);border-style:dashed}
+.more{font-size:11px;color:var(--mute);border:0;background:none;padding:0 6px;text-align:left}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:50%}
+.dots i.k-held{background:var(--t-adm)}.legend i.k-held{box-shadow:inset 0 0 0 1px var(--t-adm)}
+.dayp{padding:14px 16px;background:var(--card);overflow:auto;contain:size}
+.dayp .back{border:0;background:none;color:var(--acc);padding:0;font-size:12.5px;margin-bottom:6px}
+.agday{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;margin:14px 0 2px}
+.agday.now{color:var(--acc)}
+.stale{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--ambbg);color:var(--amb);margin-left:4px}
+.dayp h3{margin-bottom:2px}
+.ev{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+.ev:first-of-type{border-top:0}
+.ev .t{font-size:12px;color:var(--mute);padding-top:2px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--sunk);color:var(--mute);white-space:nowrap}
+.tag.red{background:var(--redbg);color:var(--red)}.tag.amb{background:var(--ambbg);color:var(--amb)}.tag.grn{background:var(--grnbg);color:var(--grn)}.tag.acc{background:var(--accbg);color:var(--acc)}
+.pop{position:fixed;z-index:50;width:max-content;max-width:min(300px,calc(100vw - 16px));background:var(--card);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgb(0 0 0/.18);padding:12px 14px;font-size:13px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;left:0;top:0}
+.pop.on{opacity:1;transform:none}
+.pop h4{margin:0 0 2px;font-size:14px}
+.pop .row{display:flex;justify-content:space-between;gap:12px;margin-top:4px}
+.pop .row .tag{flex:none;align-self:flex-start}
+.pop hr{border:0;border-top:1px solid var(--rule);margin:10px 0}
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fig{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.fig .lab{font-size:12.5px;color:var(--mute);font-weight:500}
+.big{font-size:30px;font-weight:700}
+.big small{font-size:14px;font-weight:500;color:var(--mute);margin-left:4px}
+.delta{font-size:12px;font-weight:600}
+.delta.up{color:var(--grn)}.delta.dn{color:var(--mute)}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--sunk)}
+.stack i{display:block;height:100%}
+.keys{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-top:6px}
+.keys span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+/* queue */
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+details.grp{border-top:1px solid var(--rule)}
+details.grp:first-child{border-top:0}
+details.grp>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;font-weight:600}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);transition:transform .15s}
+details.grp[open]>summary::after{transform:rotate(225deg)}
+.lamp{width:9px;height:9px;border-radius:50%;flex:none}
+.cnt{font-size:12px;color:var(--mute);font-weight:500}
+ul.q{list-style:none;margin:0;padding:0 16px 12px}
+ul.q li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px dashed var(--rule);font-size:13.5px}
+ul.q li:first-child{border-top:0}
+ul.q li .what{color:var(--mute);margin-left:auto;text-align:right;font-size:12.5px}
+/* client board */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.cc{padding:14px 16px;display:flex;flex-direction:column;gap:9px;color:inherit;transition:border-color .12s,transform .12s}
+.cc:hover{border-color:var(--acc);text-decoration:none;transform:translateY(-1px)}
+.cc .hd{display:flex;align-items:flex-start;gap:8px}
+.cc .nm{font-weight:600;font-size:15px;line-height:1.25}
+.cc .biz{font-size:12.5px;color:var(--mute);line-height:1.3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.cc .hd .tag{margin-left:auto;flex:none}
+.cc .sum{font-size:12.5px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.cc .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px}
+.cc .meta b{display:block;font-weight:500;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.meter{position:relative}
+.meter .stack{height:7px}
+.meter .cap{position:absolute;top:-3px;height:13px;width:2px;background:var(--ink);opacity:.45}
+.meter .lbl{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--mute)}
+.meter.over .stack{box-shadow:0 0 0 1.5px var(--red)}
+details.more-c>summary{cursor:pointer;color:var(--mute);font-size:13px;padding:12px 0}
+.mini-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 16px;font-size:13px;padding-bottom:8px}
+/* charts */
+.chart svg{display:block;width:100%;height:auto}
+.chart text{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
+.chart .gl{stroke:var(--rule)}
+.chart rect:hover{opacity:.8}
+.hbar{display:grid;grid-template-columns:150px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.hbar .stack{height:12px}
+.hbar .cap{top:-2px;height:16px}
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;background:var(--sunk)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--sunk)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filters select,.filters input{padding:6px 9px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+/* client page */
+.crumb{font-size:13px;margin-bottom:10px;display:inline-block}
+.chead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+.chead h1{font-size:26px}
+.chead .biz{color:var(--mute);margin-top:2px}
+.chead .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;font-size:13px}
+.ctabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:18px 0 16px;overflow-x:auto}
+.ctabs button{border:0;background:none;padding:9px 12px;color:var(--mute);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.ctabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:13.5px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--rule)}
+.tl>li{position:relative;padding:0 0 16px 24px}
+.tl>li:last-child{padding-bottom:0}
+.tl>li::before{content:"";position:absolute;left:0;top:5px;width:12px;height:12px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--t-eng)}
+.tl>li.fut::before{box-shadow:inset 0 0 0 2px var(--acc);background:var(--accbg)}
+.tl>li.ns::before{box-shadow:inset 0 0 0 2px var(--red)}
+.tl>li.cf::before{box-shadow:inset 0 0 0 2px var(--amb)}
+.tl .when{font-size:12px;color:var(--mute)}
+.tl details summary{cursor:pointer;font-size:13px;color:var(--acc);margin-top:4px}
+.md{font-size:13.5px}
+.md h4{font-size:13.5px;margin:12px 0 4px}
+.md p{margin:0 0 8px}.md p.prov{color:var(--mute);font-size:12.5px}.md ul,.md ol{margin:0 0 8px;padding-left:20px}
+.md li.done{color:var(--mute);text-decoration:line-through}
+.md table{font-size:12.5px;margin-bottom:8px}
+.md code{font-size:12px;background:var(--sunk);padding:1px 4px;border-radius:4px}
+.cb{margin-right:4px}
+details.sec{border-top:1px solid var(--rule)}
+details.sec>summary{cursor:pointer;padding:12px 16px;font-weight:600}
+details.sec>div{padding:0 16px 14px}
+.empty{color:var(--mute);font-size:13.5px;padding:8px 0;margin:0}
+.st-yes{color:var(--grn)}.st-saved{color:var(--amb)}.st-no{color:var(--red)}
+footer{color:var(--faint);font-size:12px;padding:8px 0 24px}
+@media (max-width:1000px){.calbox{grid-template-columns:1fr}.cal-main{border-right:0;border-bottom:1px solid var(--rule)}.dayp{contain:none}.cols,.two{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .search{flex:1 1 100%}.search input{width:100%}
+  .day{min-height:52px;padding:4px 2px;align-items:center}.day .chip,.day .more,.day .dh,.dbar{display:none}.dots{display:flex;justify-content:center}
+  .dn{width:22px;height:22px;font-size:12px}
+  .cal-main{padding:10px 8px}.dow{padding:4px 0;font-size:10.5px;text-align:center}
+  .legend{margin-left:0;width:100%}
+  .big{font-size:24px}.figs{gap:8px}.fig{padding:12px}
+  .hbar{grid-template-columns:92px minmax(0,1fr) 48px}
+  .kv{grid-template-columns:90px 1fr}
+  ul.q li{flex-direction:column;gap:0}ul.q li .what{margin-left:0;text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== Tactical glass theme: dark ops console, blue wash inside frosted glass ===== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+--bg:#050b16;--card:rgb(var(--deep-rgb) / .20);--sunk:rgb(var(--tint-rgb) / calc(.07 * var(--tint-k)));
+--ink:#dcebff;--mute:#8ea8c8;--faint:#5d7594;--rule:rgb(var(--tint-rgb) / calc(.16 * var(--tint-k)));
+--acc:#5cc8ff;--accbg:rgb(var(--acc-rgb) / .14);
+--red:#ff5a5f;--redbg:rgba(255,90,95,.14);--amb:#ffb547;--ambbg:rgba(255,181,71,.13);--grn:#3ef0a0;--grnbg:rgba(62,240,160,.12);
+--t-eng:#5cc8ff;--t-prep:#2f7dff;--t-adm:#9db8ff;--t-int:#3a4f6e;--on-eng:#03121f;
+--on-acc:#03121f;--acc-rgb:92 200 255;--tint-rgb:120 180 255;--tint-k:1;--deep-rgb:10 30 70;--scan:.018;--grid:1;
+--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:Oxanium,"JetBrains Mono",system-ui,sans-serif;
+--glass:blur(16px) saturate(150%);--glow:0 0 18px rgb(var(--acc-rgb) / .35);
+--shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 40px rgba(0,8,30,.55)}
+body{background:
+ radial-gradient(1200px 700px at 12% -10%,rgb(var(--tint-rgb) / calc(.30 * var(--tint-k))),transparent 60%),
+ radial-gradient(900px 600px at 100% 10%,rgb(var(--tint-rgb) / calc(.16 * var(--tint-k))),transparent 60%),
+ radial-gradient(1000px 800px at 50% 120%,rgb(var(--tint-rgb) / calc(.35 * var(--tint-k))),transparent 60%),
+ linear-gradient(rgb(var(--tint-rgb) / calc(.045 * var(--grid))) 1px,transparent 1px) 0 0/40px 40px,
+ linear-gradient(90deg,rgb(var(--tint-rgb) / calc(.045 * var(--grid))) 1px,transparent 1px) 0 0/40px 40px,
+ var(--bg);background-attachment:fixed;color:var(--ink)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgb(255 255 255 / var(--scan)) 0 1px,transparent 1px 3px)}
+h1,h2,h3{font-family:var(--disp);letter-spacing:.04em}
+h2,.sec-h h3{text-transform:uppercase;font-size:15px;color:var(--acc);text-shadow:var(--glow)}
+.sec-h h2::before,.sec-h h3::before{content:"▍";color:var(--acc);margin-right:6px}
+.big,.tnum,.dh,.dn,td.n,.lbl,.when,.t,.asof,.chip,.clock{font-family:var(--mono)}
+.big{font-weight:600;letter-spacing:-.01em;text-shadow:var(--glow)}
+.big small{font-family:var(--mono)}
+.card{background:linear-gradient(160deg,rgb(var(--tint-rgb) / calc(.20 * var(--tint-k))),rgb(var(--deep-rgb) / .14) 55%,rgb(var(--deep-rgb) / .18));-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid rgb(var(--tint-rgb) / calc(.22 * var(--tint-k)));position:relative}
+.card::before,.card::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none;border-color:var(--acc);opacity:.75}
+.card::before{top:-1px;left:-1px;border-top:2px solid;border-left:2px solid;border-top-left-radius:12px}
+.card::after{bottom:-1px;right:-1px;border-bottom:2px solid;border-right:2px solid;border-bottom-right-radius:12px}
+header.top{background:rgb(var(--deep-rgb) / .55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-bottom:1px solid rgb(var(--tint-rgb) / calc(.2 * var(--tint-k)))}
+.brand h1{font-size:18px;text-transform:uppercase;letter-spacing:.12em}
+.brand h1 b{color:var(--acc);text-shadow:var(--glow);font-weight:700}
+.live{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--grn);letter-spacing:.08em}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 10px var(--grn);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.clock{font-size:12.5px;color:var(--ink);letter-spacing:.06em}
+nav.tabs{background:rgb(var(--tint-rgb) / calc(.10 * var(--tint-k)));border:1px solid var(--rule)}
+nav.tabs a{font-family:var(--mono);text-transform:uppercase;font-size:12px;letter-spacing:.08em}
+nav.tabs a[aria-current=page]{background:var(--accbg);color:var(--acc);box-shadow:inset 0 0 0 1px rgb(var(--acc-rgb) / .45),var(--glow)}
+.search input,.filters select,.filters input,.navbtn{background:rgb(var(--deep-rgb) / .55);border-color:var(--rule);color:var(--ink);font-family:var(--mono);font-size:12.5px}
+.navbtn:hover{background:var(--accbg)}
+.fig .lab,.dow,th,.agday,.cc .meta b,.legend,.keys,.kv dt,.ctabs button,details.grp>summary,.tag{font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em}
+.fig .lab,.dow,th{font-size:11px}
+th{background:rgb(var(--tint-rgb) / calc(.08 * var(--tint-k)))}
+.dow{background:rgb(var(--tint-rgb) / calc(.08 * var(--tint-k)))}
+.grid,.day,.dow{border-color:var(--rule)!important}
+.day.wknd,.day.out{background:rgb(var(--deep-rgb) / .35)}
+.day:hover{background:rgb(var(--acc-rgb) / .06)}
+.day.today .dn{background:var(--acc);color:var(--on-acc);box-shadow:var(--glow)}
+.day.sel{box-shadow:inset 0 0 0 1.5px var(--acc),inset 0 0 22px rgb(var(--acc-rgb) / .18)}
+.k-held{background:rgb(var(--acc-rgb) / .12);color:var(--ink);box-shadow:inset 2px 0 0 var(--acc)}
+.k-booked{background:var(--acc);color:var(--on-acc);box-shadow:var(--glow)}
+.k-confirm{background:var(--ambbg);color:var(--amb);box-shadow:inset 0 0 0 1px var(--amb)}
+.stack,.dbar{background:rgb(var(--tint-rgb) / calc(.10 * var(--tint-k)))}
+.meter .cap{background:var(--amb);opacity:.9}
+.tag{font-size:10px;border:1px solid currentColor;background:transparent}
+.tag.red{box-shadow:0 0 10px rgba(255,90,95,.3)}
+.pop{background:rgb(var(--deep-rgb) / .82);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid rgb(var(--tint-rgb) / calc(.35 * var(--tint-k)));color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.5),var(--glow)}
+.chart text{fill:var(--mute);font-family:var(--mono)}
+.chart .gl{stroke:rgb(var(--tint-rgb) / calc(.12 * var(--tint-k)))}
+.cc:hover{border-color:var(--acc);box-shadow:var(--shadow),var(--glow)}
+a{color:var(--acc)}
+.ctabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+footer{font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+/* map */
+.ops{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:stretch}
+.mapbox{padding:12px 14px 14px;overflow:hidden}
+.maphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.maphead .meta{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.06em;margin-left:auto}
+.mapwrap{position:relative}
+.mapwrap svg{display:block;width:100%;height:auto;max-height:560px}
+.cty{fill:rgb(var(--tint-rgb) / calc(.07 * var(--tint-k)));stroke:rgb(var(--tint-rgb) / calc(.30 * var(--tint-k)));stroke-width:.6;vector-effect:non-scaling-stroke}
+.cty-glow{fill:none;stroke:rgb(var(--acc-rgb) / .55);stroke-width:1.4;filter:url(#glow)}
+.grat{stroke:rgb(var(--tint-rgb) / calc(.10 * var(--tint-k)));stroke-width:.5;stroke-dasharray:2 4}
+.gtx{font:9px var(--mono);fill:var(--faint)}
+.sweep{transform-origin:var(--cx) var(--cy);animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mk{cursor:pointer}
+.mk .core{stroke:var(--on-acc);stroke-width:1.2}
+.mk .ring{fill:none;stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+.mk text{font:600 9.5px var(--mono);fill:var(--ink);letter-spacing:.05em;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.mk:hover text,.mk:focus text{fill:var(--acc)}
+.mk:focus{outline:none}.mk:focus .core{stroke:#fff;stroke-width:2}
+.unplot{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:8px;line-height:1.7}
+.unplot a{color:var(--ink)}
+.side{display:flex;flex-direction:column;gap:12px}
+.side .figs{grid-template-columns:1fr 1fr}
+/* avatars and dossier */
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 13px var(--mono);color:var(--acc);background:radial-gradient(circle,rgb(var(--acc-rgb) / .18),rgb(var(--acc-rgb) / .04));box-shadow:inset 0 0 0 1px rgb(var(--acc-rgb) / .5),0 0 12px rgb(var(--acc-rgb) / .25);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;filter:saturate(.85) contrast(1.05)}
+.cc .hd{align-items:center}
+.dossier{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:18px;margin-bottom:16px;overflow:hidden}
+.dossier .ph{position:relative;width:150px;height:150px;border-radius:10px;overflow:hidden;background:radial-gradient(circle,rgb(var(--acc-rgb) / .16),rgb(var(--deep-rgb) / .4));box-shadow:inset 0 0 0 1px rgb(var(--acc-rgb) / .45);display:grid;place-items:center;font:700 44px var(--disp);color:var(--acc)}
+.dossier .ph img{width:100%;height:100%;object-fit:cover}
+.dossier .ph::after{content:"";position:absolute;inset:8px;border:1px dashed rgb(var(--acc-rgb) / .45);border-radius:50%;pointer-events:none}
+.dossier .id{font:500 11px var(--mono);color:var(--acc);letter-spacing:.14em}
+.dossier h1{font-size:26px;margin:2px 0}
+.dossier .biz{color:var(--mute)}
+.dossier dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 18px;margin:12px 0 0}
+.dossier dt{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--faint)}
+.dossier dd{margin:0;font-size:13.5px;word-break:break-word}
+.dossier .code{height:18px;margin-top:12px;background:repeating-linear-gradient(90deg,var(--acc) 0 var(--a),transparent var(--a) var(--b));opacity:.35;-webkit-mask:linear-gradient(90deg,#000 70%,transparent)}
+@media (max-width:1000px){.ops{grid-template-columns:1fr}}
+@media (max-width:640px){.dossier{grid-template-columns:1fr}.dossier .ph{width:110px;height:110px}.mk text{display:none}.side .figs{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.sweep,.mk .ring,.live i{animation:none}}
+/* ===== spacing: breathing room ===== */
+.wrap{padding-inline:28px}
+main.wrap{padding-top:32px;padding-bottom:72px}
+header.top .wrap{padding-block:12px;gap:12px 20px}
+section{margin-bottom:40px}
+.sec-h{margin-bottom:16px}
+.card::before,.card::after{width:14px;height:14px}
+.pad{padding:22px 24px}
+.cal-main{padding:22px 24px 24px}
+.cal-bar{margin-bottom:10px}
+.cal-main>p,.cal-main .sub{margin-bottom:14px}
+.dayp{padding:22px 24px}
+.ev{padding:12px 0}
+.ops{gap:24px}
+.mapbox{padding:22px 24px 24px}
+.maphead{margin-bottom:12px}
+.unplot{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.side{gap:20px}
+.figs{gap:20px}
+.fig{padding:20px 22px;gap:8px}
+details.grp>summary{padding:16px 22px}
+ul.q{padding:0 22px 16px}
+ul.q li{padding:10px 0}
+.board{gap:20px}
+.cc{padding:20px 22px;gap:12px}
+.cols,.two{gap:24px}
+details.sec>summary{padding:16px 22px}
+details.sec>div{padding:0 22px 20px}
+.dossier{padding:26px 28px;gap:28px;margin-bottom:24px}
+.dossier dl{gap:12px 24px;margin-top:16px}
+.dossier .code{margin-top:16px}
+.ctabs{margin:28px 0 22px}
+.ctabs button{padding:10px 16px}
+.pop{padding:14px 16px}
+th,td{padding:10px 14px}
+.filters{gap:10px;margin-bottom:16px}
+footer.wrap{padding-top:8px;padding-bottom:32px}
+@media (max-width:1000px){.calbox .cal-main{border-bottom:1px solid var(--rule)}}
+@media (max-width:640px){
+ .wrap{padding-inline:16px}
+ main.wrap{padding-top:20px;padding-bottom:48px}
+ section{margin-bottom:28px}
+ .pad,.dayp,.mapbox{padding:18px 16px}
+ .cal-main{padding:18px 12px 16px}
+ .figs,.board,.side,.ops{gap:12px}
+ .fig,.cc{padding:16px}
+ details.grp>summary,details.sec>summary{padding:14px 16px}
+ ul.q{padding:0 16px 12px}details.sec>div{padding:0 16px 16px}
+ .dossier{padding:20px 16px;gap:16px}
+ .ctabs{margin:20px 0 16px}
+}
+/* ===== desktop app: live mode, actions, review ===== */
+.deskbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dbtn.refresh{display:inline-flex;align-items:center;gap:8px}.dbtn.refresh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dbtn.refresh.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.dbtn,.act,dialog button{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);background:rgb(var(--deep-rgb) / .55);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.dbtn:hover,.act:hover,dialog button:hover{border-color:var(--acc);color:var(--acc)}
+.dbtn.on{color:var(--acc);border-color:rgb(var(--acc-rgb) / .5);box-shadow:var(--glow)}
+.dbtn .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--amb);color:#1a1000;font-weight:700}
+.act{margin-top:10px;color:var(--amb);border-color:rgba(255,181,71,.5);background:var(--ambbg)}
+.desknote{font:11.5px var(--mono);color:var(--mute);max-width:420px}
+.live.off{color:var(--amb)}.live.off i{background:var(--amb);box-shadow:none;animation:none}
+#setup{margin-top:18px}#setup:empty{display:none}
+.setup{padding:18px 20px;border-left:3px solid var(--amb)}.setup.connecting{border-left-color:var(--acc)}.setup.mini{padding:10px 16px}
+dialog .setup{border:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}dialog .setup::before,dialog .setup::after{display:none}
+.setup .sh{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.setup .sh>div{flex:1 1 260px;min-width:0}.setup .sh p{margin:4px 0 0}
+.sdot{width:12px;height:12px;border-radius:50%;background:var(--amb);flex:none}.sdot.spin{background:none;border:2px solid var(--acc);border-right-color:transparent;animation:spin .9s linear infinite}
+.ssteps{list-style:none;margin:14px 0 6px;padding:0;display:grid;gap:8px}
+.ssteps li{display:grid;grid-template-columns:20px minmax(110px,max-content) 1fr;gap:4px 10px;font-size:13px;align-items:baseline}
+.ssteps li::before{content:"✓";color:var(--grn);font-weight:700}.ssteps li.bad::before{content:"✕";color:var(--red)}.ssteps li.todo::before{content:"○";color:var(--mute)}
+.ssteps li span{color:var(--mute)}.ssteps .fix{grid-column:2/-1;color:var(--ink);font-weight:600}
+.linkb{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer;min-height:0}
+.dbtn.busy{opacity:.75;pointer-events:none}.dbtn.busy::before{content:"";width:12px;height:12px;margin-right:8px;display:inline-block;vertical-align:-1px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-30px);opacity:0;visibility:hidden;transition:transform .25s ease,opacity .25s ease,visibility 0s .25s;z-index:80;max-width:min(560px,calc(100vw - 32px));padding:10px 18px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .25s ease;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .25s ease,opacity .25s ease}#toast.bad{background:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}.sdot.spin,.dbtn.busy::before,.dk-spin{animation:none}}
+#rundock{position:fixed;left:max(16px,calc((100vw - 1240px) / 2 + 16px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:56;width:min(380px,calc(100vw - 32px));max-height:min(60vh,520px);overflow:auto;padding:0;border-radius:16px;background:rgb(var(--deep-rgb) / .97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--rule);box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--ink)}
+#rundock .dk-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:12px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;position:sticky;top:0;background:inherit}
+#rundock .dk-h span:not(.dk-ic){flex:1;color:var(--mute)}#rundock.min .dk-job{display:none}
+.dk-job{padding:12px 14px;border-bottom:1px solid var(--rule)}.dk-job:last-child{border-bottom:0}
+.dk-t{display:flex;gap:10px;align-items:center}.dk-job.compact{padding:9px 14px}.dk-job.compact .dk-t b{font-weight:500}.dk-st{font-size:12px;color:var(--mute)}.dk-t b{flex:1;min-width:0;font-size:13.5px}.dk-t .tnum{font:12px var(--mono);color:var(--mute)}
+.dk-ic{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:800}
+.dk-spin{border:2px solid var(--acc);border-right-color:transparent;animation:spin .8s linear infinite}
+.done .dk-ic{background:var(--grnbg);color:var(--grn)}.failed .dk-ic,.stopped .dk-ic{background:var(--redbg);color:var(--red)}.window .dk-ic{background:var(--accbg);color:var(--acc)}
+.dk-l{margin:6px 0 0 28px;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.failed .dk-l{color:var(--ink)}
+.dk-fix{margin:6px 0 0 28px;font-size:12.5px;font-weight:600}
+.dk-steps{margin:8px 0 0 28px;padding:0;list-style:none;font-size:12px;color:var(--mute);display:grid;gap:3px}.dk-steps li:last-child{color:var(--ink)}
+.dk-files{margin:6px 0 0 28px;font-size:12.5px}.dk-files code{font-size:11.5px}
+.dk-b{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0 28px}.dk-b .dbtn{min-height:34px;padding:0 12px;font-size:12px}
+.dk-log{margin:10px 0 0;max-height:240px;overflow:auto;white-space:pre-wrap;font:11.5px/1.5 var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+body.hasdock main.wrap{padding-bottom:calc(var(--dockh,0px) + 48px)}
+.dk-job.done .dk-b,.dk-job.window .dk-b{margin-top:6px}
+@media (max-width:640px){body.hasdock main.wrap{padding-bottom:calc(var(--dockh,0px) + 130px)}#rundock{left:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+.job .dk-steps,.job .dk-l,.job .dk-fix,.job .dk-files{margin-left:0}
+.desknote.warn{color:var(--amb)}
+button.primary{background:var(--accbg);color:var(--acc);border-color:rgb(var(--acc-rgb) / .55)}
+dialog#dlg{max-width:min(520px,calc(100vw - 32px));width:100%;padding:26px 28px;color:var(--ink);background:rgb(var(--deep-rgb) / .92)}
+dialog#dlg::backdrop{background:rgb(2 6 16 / .5);backdrop-filter:blur(3px)}
+dialog h3{margin:0 0 6px;font-size:17px}
+dialog label{display:flex;flex-direction:column;gap:6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);flex:1}
+dialog input:not([type=radio]){font:inherit;font-family:Inter,system-ui,sans-serif;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink);background:rgb(var(--deep-rgb) / .55);border:1px solid var(--rule);border-radius:8px;padding:9px 10px;color-scheme:dark}
+[hidden]{display:none!important}
+dialog .fields{display:flex;gap:14px;margin-top:16px;flex-wrap:wrap}
+dialog .seg{display:flex;gap:8px;border:0;padding:0;margin:18px 0 0}
+dialog .seg label{flex:1;flex-direction:row;align-items:center;justify-content:center;gap:8px;border:1px solid var(--rule);border-radius:8px;padding:10px;cursor:pointer;color:var(--ink)}
+dialog .seg label:has(input:checked){border-color:var(--acc);color:var(--acc);background:var(--accbg)}
+dialog .seg input{accent-color:var(--acc)}
+dialog .btns{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+dialog .kv2{display:grid;grid-template-columns:140px 1fr;gap:10px 16px;margin:16px 0 0;font-size:13.5px}
+dialog .kv2 dt{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);padding-top:2px}
+dialog .kv2 dd{margin:0;overflow-wrap:anywhere}
+.rv{padding:20px 22px;margin-bottom:16px}
+.rv .hd{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.rv code{display:block;margin-top:12px;padding:10px 12px;border-radius:8px;background:rgb(var(--deep-rgb) / .5);font:12px var(--mono);color:var(--mute);white-space:pre-wrap;word-break:break-word}
+.rv .btns{display:flex;gap:10px;margin-top:14px}
+.rv .err{margin-top:10px;color:var(--red);font:12px var(--mono);white-space:pre-wrap}
+@media (max-width:640px){dialog#dlg{padding:20px 16px}dialog .kv2{grid-template-columns:1fr}}
+.wfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+.wfrow .lab{font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-right:4px}
+.wfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.wfgrid h3{margin:0 0 8px}
+.health{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 32px}
+.health li{display:grid;grid-template-columns:12px 132px 1fr;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule);font-size:13.5px}
+.health li i{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 3px rgba(var(--acc-rgb),.08);align-self:start;margin-top:5px}
+.health .hl-warn i{background:var(--amb)}.health .hl-bad i{background:var(--red)}
+.health b{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.health span{overflow-wrap:anywhere}
+@media (max-width:560px){.health li{grid-template-columns:12px 1fr}.health li span{grid-column:2}}
+.actlog td{vertical-align:top}.actlog td:first-child{white-space:nowrap}
+kbd{font:500 12px var(--mono);border:1px solid var(--rule);border-bottom-width:2px;border-radius:6px;padding:1px 7px;margin-right:4px}
+.keys2{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:14px 0 0;font-size:13.5px}
+.wfl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wfl li{display:grid;gap:4px;justify-items:start}
+.wfgrid select{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--sunk);color:var(--ink);width:100%}
+.job pre.out{margin:10px 0 0;max-height:320px;overflow:auto;white-space:pre-wrap;font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.kv2 dd a{margin-left:6px}
+.wfgrid .kv2{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}.wfgrid .kv2 dt{color:var(--mute)}.wfgrid .kv2 dd{margin:0}
+.wfgrid .fields label{display:grid;gap:6px;font-size:12px;color:var(--mute);width:100%}
+.wfgrid .btns{display:flex;gap:10px;flex-wrap:wrap}
+
+
+/* ===== App Fix Checklist pass ===== */
+:root:not([data-skin]),:root[data-skin=tactical]{--faint:#8f9aa8}
+/* one radius family: cards 22, controls fully rounded */
+.card{border-radius:22px}
+.card::before,.card::after{width:22px;height:22px}
+.card::before{border-top-left-radius:22px}.card::after{border-bottom-right-radius:22px}
+.rv code,.job pre.out{border-radius:14px}
+nav.tabs,nav.tabs a,.navbtn,.search input,.filters select,.filters input,.dbtn,.act,dialog button,dialog input:not([type=radio]),dialog .seg label,.wfgrid select,.seeall,.morel>summary{border-radius:999px}
+/* every tap target at least 44 x 44 */
+nav.tabs a,.navbtn,.search input,.filters select,.filters input,.dbtn,.act,dialog button,dialog input:not([type=radio]),dialog .seg label,.wfgrid select,.ctabs button,.seeall,.morel>summary{min-height:44px;box-sizing:border-box}
+nav.tabs a{display:inline-flex;align-items:center;padding:0 16px}
+.navbtn{min-width:44px}
+.dbtn,.act,dialog button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px}
+.dbtn.ic{width:44px;padding:0}.dbtn.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crumb{display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px}
+label.chk{display:flex;gap:12px;align-items:center;min-height:44px;margin-top:8px;cursor:pointer}
+label.chk input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+/* everything but the primary is quiet: no colour */
+.act{color:var(--ink);background:rgb(var(--deep-rgb) / .55);border-color:var(--rule)}
+.dbtn.on{color:var(--ink);border-color:var(--rule);box-shadow:none}
+button.primary{background:var(--acc);color:var(--on-acc);border-color:var(--acc);font-weight:700}
+/* the one primary: solid, same spot on every screen */
+.dbtn.pri{position:fixed;right:max(28px,calc((100vw - 1240px) / 2 + 28px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:55;min-height:56px;background:var(--acc);color:var(--on-acc);border-color:var(--acc);font-weight:700;font-size:13px;padding:0 28px;box-shadow:0 10px 30px rgba(0,0,0,.55),var(--glow)}
+body.haspri main.wrap{padding-bottom:120px}
+.dbtn.pri:hover{color:var(--on-acc);filter:brightness(1.08)}
+.seeall,.morel>summary{display:inline-flex;align-items:center;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:none;border:1px solid var(--rule);padding:0 18px;margin:4px 22px 16px;cursor:pointer;list-style:none}
+.morel>summary::-webkit-details-marker{display:none}
+.morel>summary::after{content:"▾";margin-left:8px}.morel[open]>summary::after{content:"▴"}
+.wfgrid .morel>summary{margin:14px 0 0}.wfgrid .morel .wfl{margin-top:12px}
+.morel.inline{position:relative}.morel.inline>summary{margin:0}
+.morel.inline .menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:grid;gap:8px;padding:12px;min-width:220px;background:rgb(var(--deep-rgb) / .95);border:1px solid var(--rule);border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.morel.inline .menu .dbtn{justify-content:flex-start}
+/* grouped cards get room: 20 between groups, 20 inside */
+.wfgrid{gap:20px}.wfgrid .pad{padding:20px}.wfl{gap:14px}
+/* the key number leads */
+.big{font-size:44px;line-height:1.05}.big small{font-size:.5em}
+.side .big{font-size:40px}
+.dossier .tags>a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+@media (max-width:640px){
+  .big,.side .big{font-size:36px}
+  .dbtn.pri{left:16px;right:16px}
+  .cal-bar h2{flex-basis:100%}
+}
+@media (max-width:400px){nav.tabs{overflow-x:auto;scrollbar-width:none}nav.tabs a{padding:0 10px;font-size:11px;letter-spacing:.04em}}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.notlive{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+ol.steps{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}
+dialog textarea{font:14px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:rgb(var(--deep-rgb) / .55);border:1px solid var(--rule);border-radius:14px;padding:10px 12px;resize:vertical;text-transform:none;letter-spacing:0}
+.chip b{opacity:1}
+/* ===== Themes: one picker, five looks. Tactical is the default above. ===== */
+:root[data-skin=daylight]{color-scheme:light;
+--bg:#eef2f7;--card:#ffffff;--sunk:#f2f4f8;--ink:#0f1722;--mute:#4f5b6b;--faint:#5f6b7a;--rule:#d5dbe4;
+--acc:#1f4fd8;--accbg:#e7edfd;--acc-rgb:31 79 216;--on-acc:#ffffff;--tint-rgb:31 79 216;--tint-k:.35;--deep-rgb:255 255 255;--scan:0;--grid:0;
+--red:#c42018;--redbg:#fdecea;--amb:#8a5300;--ambbg:#fdf2df;--grn:#13744a;--grnbg:#e3f4ea;
+--t-eng:#1b2f7a;--t-prep:#3f68e0;--t-adm:#93aaf0;--t-int:#c9d1dc;--on-eng:#ffffff;
+--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:Inter,system-ui,sans-serif;--glow:none;
+--shadow:0 1px 2px rgb(15 23 34 / .06),0 8px 24px rgb(15 23 34 / .06)}
+:root[data-skin=volt]{color-scheme:dark;
+--bg:#0b0c0a;--card:rgba(255,255,255,.04);--sunk:rgba(255,255,255,.03);--ink:#f2f4ec;--mute:#a9ae9f;--faint:#8e9384;--rule:rgba(220,255,120,.14);
+--acc:#c6f432;--accbg:rgba(198,244,50,.12);--acc-rgb:198 244 50;--on-acc:#0b0c0a;--tint-rgb:198 244 50;--tint-k:.45;--deep-rgb:18 20 14;--scan:0;--grid:.6;
+--red:#ff6b5e;--redbg:rgba(255,107,94,.14);--amb:#ffc247;--ambbg:rgba(255,194,71,.13);--grn:#6ee7a8;--grnbg:rgba(110,231,168,.12);
+--t-eng:#c6f432;--t-prep:#7fae1e;--t-adm:#e3f8a0;--t-int:#3b4230;--on-eng:#0b0c0a;
+--disp:"Oxanium","JetBrains Mono",system-ui,sans-serif;--glow:0 0 16px rgba(198,244,50,.28);
+--shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 40px rgba(0,0,0,.5)}
+:root[data-skin=paper]{color-scheme:light;
+--bg:#f4efe6;--card:#fffdf8;--sunk:#f1eadd;--ink:#1f1a14;--mute:#5c5247;--faint:#6b6054;--rule:#e2d8c8;
+--acc:#b4441a;--accbg:#f8e6dc;--acc-rgb:180 68 26;--on-acc:#ffffff;--tint-rgb:120 90 60;--tint-k:.3;--deep-rgb:255 253 248;--scan:0;--grid:0;
+--red:#b42318;--redbg:#fbe9e7;--amb:#8a5300;--ambbg:#f9efdc;--grn:#2f6b3a;--grnbg:#e6f1e6;
+--t-eng:#7a2e12;--t-prep:#c2410c;--t-adm:#f0b48f;--t-int:#ddd2c0;--on-eng:#ffffff;
+--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:"Iowan Old Style","Palatino Linotype",Georgia,serif;--glow:none;
+--shadow:0 1px 2px rgb(60 40 20 / .06),0 8px 24px rgb(60 40 20 / .07)}
+:root[data-skin=contrast]{color-scheme:dark;
+--bg:#000000;--card:#0b0b0b;--sunk:#111111;--ink:#ffffff;--mute:#d0d0d0;--faint:#bdbdbd;--rule:#5a5a5a;
+--acc:#ffd60a;--accbg:rgba(255,214,10,.14);--acc-rgb:255 214 10;--on-acc:#000000;--tint-rgb:255 255 255;--tint-k:.25;--deep-rgb:0 0 0;--scan:0;--grid:0;
+--red:#ff6b6b;--redbg:rgba(255,107,107,.16);--amb:#ffd60a;--ambbg:rgba(255,214,10,.14);--grn:#5df2a4;--grnbg:rgba(93,242,164,.14);
+--t-eng:#ffd60a;--t-prep:#ffffff;--t-adm:#9a9a9a;--t-int:#3a3a3a;--on-eng:#000000;
+--glow:none;--shadow:none}
+:root[data-skin=daylight] body,:root[data-skin=paper] body,:root[data-skin=contrast] body{background-image:none}
+:root[data-skin=daylight] .card,:root[data-skin=paper] .card,:root[data-skin=contrast] .card{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-skin=daylight] .card::before,:root[data-skin=daylight] .card::after,:root[data-skin=paper] .card::before,:root[data-skin=paper] .card::after{display:none}
+:root[data-skin=daylight] .k-booked,:root[data-skin=paper] .k-booked,:root[data-skin=contrast] .k-booked{color:var(--on-acc)}
+:root[data-skin=paper] h2,:root[data-skin=paper] .sec-h h3,:root[data-skin=paper] .brand h1{text-transform:none;letter-spacing:0;font-size:17px}
+:root[data-skin=contrast] .card{border-color:#5a5a5a}
+.skin{display:flex;align-items:center}
+.skin select{min-height:44px;border-radius:999px;padding:0 14px;border:1px solid var(--rule);background:rgb(var(--deep-rgb) / .55);color:var(--ink);font:500 12px var(--mono);letter-spacing:.04em}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><h1 id="brand">Client Desk</h1><span class="live" aria-hidden="true"><i></i>LIVE</span><span class="clock" id="clock"></span><span class="asof" id="asof"></span></div>
+  <nav class="tabs" aria-label="Views"><a href="#" data-v="overview">Overview</a><a href="#clients" data-v="clients">Clients</a><a href="#hours" data-v="hours">Hours</a></nav>
+  <div class="search"><input id="q" type="search" list="clist" placeholder="Jump to a client" aria-label="Jump to a client"><datalist id="clist"></datalist></div>
+  <label class="skin" title="Theme"><span class="sr">Theme</span><select id="skin" aria-label="Theme"><option value="tactical">Tactical</option><option value="daylight">Daylight</option><option value="volt">Volt</option><option value="paper">Paper</option><option value="contrast">High contrast</option></select></label>
+  <div class="deskbar" id="deskbar" hidden></div>
+</div></header>
+<div class="wrap" id="setup" aria-live="polite"><div class="setup card connecting"><div class="sh"><span class="sdot spin" aria-hidden="true"></span><div><strong>Connecting to your SBAIC folder…</strong><p class="small" id="setupmsg">Checking whether this is the Client Desk app.</p></div></div></div></div>
+<main class="wrap" id="app"></main>
+<footer class="wrap" id="foot"></footer>
+<div id="prislot"></div>
+<div id="rundock" aria-label="Runs" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="pop" id="pop" role="tooltip" aria-hidden="true"></div>
+<dialog id="dlg" class="card" aria-labelledby="dlg-h"></dialog>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<script>
+const SNAP = /*__SBAIC_DATA__*/null;
+function boot(D, LIVE) {
+const WI = {"state": "M183.1,83.2L196.3,89.2L204,106.2L277,126.4L307.2,141.2L316.5,137.9L346.8,147.8L354.9,160.4L369.7,172.4L368.9,190L362.3,203.6L379,205.8L372.4,220.1L383.3,230.5L380.5,242.5L367,244.7L355.3,267.7L351.1,283.6L359.2,286.3L370.1,275.9L381.7,256.2L396.4,248.6L408.1,223.4L422.8,217.9L421.7,231L411.6,243.1L391.8,284.7L386.4,307.7L386.8,324.1L379.4,329.6L372.8,352.1L375.1,371.2L368.9,383.8L360.4,415.1L362.3,439.7L370.8,461.6L368.1,490.6L298.3,490.6L167.2,489L162.1,476.4L136.9,464.9L131.5,449L129.1,426.6L137.7,414.5L127.2,404.6L126.4,389.9L122.6,378.4L124.5,362.5L110.9,340.6L99.7,336.7L79.5,319.8L76,306.6L54.3,295.7L46.9,284.7L32.2,283.1L13.5,265L18.6,228.3L17,211.3L25.2,196L16.3,183.4L8.1,182.3L9.3,168L25.6,146.7L45.7,138.5L50,132.4L50,73.3L64.4,65.1L69.8,69.5L85.7,70.6L135,53.6L153.2,44.3L159.4,51.4L149.7,64.5L173,81.5L183.1,83.2Z", "counties": "M428.8,199.2L429,198.5L429.4,197.9L430,198.6L430.8,199.2L431.9,199.1L433.3,198.8L434.6,198.8L435.2,199.2L437,198.9L437.1,197.9L437.1,197.1L438,197.3L438.5,197.7L438.7,198.7L438.1,199.3L437.4,199.4L436.5,200.7L435.4,202.9L434.7,203.5L434.4,204.7L434.5,205.5L434.3,206.7L433.5,206.9L432.4,207.1L432.1,207.7L432.3,209.3L432.3,210.2L431.1,208.8L430.3,207.6L429.4,206.7L428.7,206.5L428.2,205.9L428.1,204.9L428.7,204.4L428.7,203.6L428.2,201.7L428.4,200.8L428.7,199.6ZM372.9,272.3L373.3,271.8L374,270.7L374.1,269.2L374,268.5L373.9,267.8L374.4,267L375,266.2L375.3,265.6L376.3,264.1L376.9,263.3L378.1,261.6L379.1,260.3L379.9,258.6L380.9,257.3L381.3,256.7L381.8,256.2L383.8,254.8L384.6,254.7L385.3,254.8L387.1,254.4L388.5,253L389.2,253.4L391.1,253.6L392.7,252.1L393.7,251L394.3,250.7L395.2,251.2L395.3,252.4L395.9,253.7L397.7,253.4L397.8,251.9L397.7,251L397.3,250.5L396.9,250L396.2,249.6L396.3,248.8L396.8,247.5L397.1,246.6L397.6,246.1L397.9,245.4L398.5,244.3L398.7,243.7L399.3,241.9L399.5,241.2L400.1,240.3L400.6,239.6L401.2,238.7L402.2,236.6L402.6,236L403.2,235.2L403.6,234.8L404.9,233.6L405.9,232.3L406.5,230.8L406.5,229.4L406.8,227.8L407.3,226.9L407.9,226.2L407.8,225.3L408.1,223.4L408.6,222.8L409.1,222.5L409.8,223.4L410.8,223.6L412.6,222.7L412.9,222.1L413.2,221.6L414.5,220.9L415.6,220.7L416.2,221L416.5,220.5L416.5,219.7L416.4,219L416.3,218.2L416.4,217.4L416.7,216.1L417.2,214.5L417.8,214.1L419.5,213.4L420,212L420.9,210.7L421.2,211.2L421.9,211.5L422.6,211.2L423.5,210.3L425.4,210.2L426.1,210.4L426.6,210.9L427.1,212.2L426.8,212.8L426.2,213.5L426.1,214.5L426.7,215.4L426.5,217.2L426.3,217.8L426,218.4L425.3,218.7L424.5,217.8L422.7,217.8L422.1,218.8L421.8,222.6L421.8,223.6L422.1,224.5L422.6,225L422.7,225.8L422.2,226.2L421.2,228L421.5,229L421.6,230.6L420.9,231.3L420.6,231.9L419.4,232.9L419.2,234.1L418.6,234.5L416.4,234.2L416.2,234.9L416.2,235.8L415.6,237.3L415.2,238.5L414.1,239.1L413.4,239.5L413.1,240.1L412.2,241.8L411.7,242.8L411.6,244.8L412.3,245.7L412.8,246.9L412.1,247.4L410.5,248.3L409.7,249.3L409.6,250.2L410.2,251.1L410.5,252.3L410,252.8L409.1,253.4L407.6,254.3L406.1,255.3L405.5,256.5L405,258.5L404.1,259.1L403.4,259.5L402.8,260.6L402.3,261.5L402.4,262.7L401.1,266.2L400.9,267L400.7,268.1L400.3,268.8L399.9,269.8L399.4,270.7L398.9,271.6L398.6,272.4L372.9,272.3ZM61.2,254.2L61.2,227.9L59.8,219L94.5,219.2L95.6,254.4L95.6,271.6L61.3,271.6L61.2,254.2ZM321.1,350.7L325.6,350.7L325.5,346.2L331.9,346.2L342.7,346.2L342.7,350.8L342.8,385.7L325.8,385.6L325.8,376.9L291.4,376.6L291.4,350.5L321.1,350.7ZM224,454.3L257.2,454.4L257.2,455.5L257.4,490L254.9,490L253.5,489.9L249,489.9L246.3,489.8L243.4,489.7L241.2,489.7L239.9,489.6L237.7,489.5L236,489.5L234.5,489.5L230.7,489.5L228.8,489.5L227.1,489.5L224,489.4L223.9,458.6L224,454.3ZM130.9,332L143.6,332.9L147.8,332.8L148,367.5L122.7,367.3L123.1,360.8L121.5,355.3L120.5,354.3L119.6,353.3L115.9,347.3L111.9,341.6L118.8,341.6L117.8,336.3L130.9,332ZM209.4,184.5L253,184.5L253.2,193.3L253.2,228.1L209.4,228L209.2,206L209.5,201.8L209.4,184.5ZM190.1,271.5L190.1,255.9L190.2,236.6L198.5,236.6L198.5,227.9L209.4,228L253.2,228.1L267.5,228.1L267.5,237.1L267.5,271.9L223.5,271.5L190.1,271.5ZM143.6,332.9L148.3,324.2L190.4,324.5L190.4,366.9L148,367.5L147.8,332.8L143.6,332.9ZM18.9,209.6L20.9,207.3L23.8,200.7L22.7,193.6L19.4,186.9L13.9,183.7L12.5,183.9L9.1,183.2L8.2,182.5L8,180.5L7.9,177.2L8.1,175.6L33.4,175.8L33.4,167.1L59.9,167.4L59.9,176L59.8,219L16.6,219L17,212.1L17.6,210.7L18.9,209.6ZM182.1,419.9L173.9,418.9L165.3,422.8L165.1,397.7L164.9,384.7L190.5,384.6L198.9,384.5L198.8,423.6L191.8,419.3L182.1,419.9ZM267.5,237.1L276.1,237.1L284.6,237.1L284.7,245.7L302.1,245.7L302,254.4L319.5,254.5L336.6,254.7L337,272L336.8,281.5L313.3,280.9L311.2,280.9L311.3,272.2L267.5,271.9L267.5,237.1ZM103.4,176.2L68.6,176L68.5,141.6L67.3,124.2L102.6,124.3L103.4,176.2ZM219.4,315.1L190.4,315.1L190.1,297.5L190.1,271.5L223.5,271.5L223.5,288.8L231.9,288.9L232,315.2L219.4,315.1ZM180.2,38.3L180.3,37.6L180.2,36.8L180.1,35.6L180.3,34.7L180.7,33.5L181.2,32.9L182.2,32.5L182.9,32.2L184.2,32.3L184.7,33.1L184.6,33.9L184.2,35.3L183.9,37.3L183.5,38.2L183.2,38.7L182.4,39.2L180.7,40.1L179.6,40.5L179.5,39.7L180.1,38.8ZM167.4,53.9L168.4,52.7L169.8,52.7L170.4,53.6L170.8,54.1L172.1,55L171.5,55.8L170.7,56.1L169.8,56.1L169,56.2L168.2,56.6L165.9,57.6L164.8,58L164.1,58.7L163.9,59.5L165,60L166.1,60.1L166,61L164.4,61.5L163.7,61.7L162.5,61.6L161.2,61.8L160.4,62.8L158.8,64.2L158.2,64.6L156.7,64.7L156.9,63.5L157,62.7L156.6,62.1L157.1,61.1L158.7,60.4L159.7,60.2L160.3,60L160.9,59.6L161.4,58.4L162,57.9L162.6,57.6L163.3,57.3L164.1,56.9L164.7,56.6L166,55.7L166.4,55.2L166.9,54.6L167.3,54ZM171.4,48.2L170.5,48.4L168.3,49.1L167.4,49.3L166.1,48.1L166.3,47.5L166.7,46.9L167.6,45.7L169.9,44.8L172,44.1L174.9,43.2L176,43.7L176.4,44.1L175.4,46.4L174.8,46.8L174.3,47.2L174,47.7L173.6,48.5L173,48.1L172.2,48L171.4,48.2ZM146.8,81.5L147.5,81.7L148.3,81.7L149.3,80.9L149.8,80.5L150.7,79.9L151.3,79.7L151.9,79.4L152.8,78.9L153.4,78.6L156.2,77.5L157.8,76.5L159,75.4L158.9,73.8L159.5,73L160.1,71L161.2,71.6L162.5,72.9L163.3,73.6L166.1,76L168,77.6L169.5,78.8L170,79.2L170.6,79.7L171.3,80.2L172.6,81.1L173.1,81.4L173.4,115.9L182.3,116L182.3,124.6L191,124.5L191.1,141.9L164.5,141.8L147,141.9L147,124.5L146.8,81.5ZM94.5,219.2L59.8,219L59.9,176L68.6,176L103.4,176.2L103.3,210.8L103.3,219.3L94.5,219.2ZM153.5,44.5L155.5,46.2L156.8,47.3L158.7,49.7L159.1,50.2L159.3,50.8L159,51.5L157.9,52.4L157.2,54.1L156.7,55.5L156.4,56.3L156.1,57L155.9,57.7L155.2,58.4L154.3,59.3L154,59.8L153.7,60.4L153.4,61L152.5,61.1L151.6,61.5L151.6,62.6L151.1,63.5L150.6,63.9L149.8,64.4L149.9,65.3L150.3,66.1L150.8,67.4L151.3,68.5L151.6,69.1L152.1,70L151.2,71.7L149.8,73L149,73.3L148.1,73.6L147.7,74.1L147.3,76.3L147,77.5L146.5,78.3L146,79.1L145.2,79.7L145.4,80.6L145.8,81.1L146.8,81.5L147,124.5L102.6,124.3L102.6,64.4L103.6,64.5L104.5,64.4L105.5,64.3L106.2,63.9L106.7,63.4L108.2,63.1L108.9,63L109.8,62.7L110.7,62.2L111.3,61.9L112.5,61L113.5,60.9L114.7,60.8L115.5,60.6L116.1,60.2L116.5,59.6L117.7,58.2L118.3,57.9L118.9,57.6L119.4,57.3L120.1,57L121.2,56.8L122.8,56.6L123.5,56.3L123.9,55.9L124.8,54.5L125.2,54L126.4,53.4L127.2,54L127.5,54.6L129,55.6L129.8,55.5L130.6,54.5L131.2,53.7L131.4,53L132.1,52.8L132,53.9L132.9,54.4L134.1,54.3L134.7,53.9L134.9,52.9L135,52L135.6,51.7L136.5,52L137.7,51.9L138.6,51.3L139.1,50.6L139.2,49.7L140,49.1L140.5,48.8L141.1,48.5L141.8,48.4L142.6,47.6L143.1,46.8L143.5,45.9L144.2,45.6L144.9,46.2L145.9,46.5L147.2,46.9L147.8,46.7L148.1,45.9L150.1,44.2L150.8,43.9L151.9,43.8L153.1,44.2ZM147.1,236.9L147.1,240L147.2,244.5L147.1,245.6L147.2,254.3L95.6,254.4L94.5,219.2L103.3,219.3L103.3,210.8L147,210.8L147.1,236.9ZM257.2,455.5L257.2,454.4L224,454.3L224,419.4L232.3,410.7L282.7,411.5L282.7,420.2L282.4,455.3L257.2,455.5ZM366.4,455.8L366.7,456.5L368.1,458.4L368.6,459.2L369,459.6L370.2,460.7L370.7,461.5L370.5,462.6L369.9,463.6L369.7,464.7L369.6,465.5L369.8,466.8L369.7,468.1L369.6,469L369.4,469.9L368.7,471L368.2,472.3L368,473.1L340.8,473L340.8,478.9L332.5,478.9L332.5,455.8L336.8,455.9L349.2,455.7L366.4,455.8ZM164.4,176.2L164.4,202.2L147,202.1L147,210.8L103.3,210.8L103.4,176.2L164.4,176.2ZM232.6,407.8L231.8,409.9L232.3,410.7L224,419.4L198.8,423.6L198.9,384.5L190.5,384.6L190.5,383.5L190.4,375.9L224,375.9L224.8,375.9L227.7,375.9L231.5,382.8L240.9,384.2L240.8,402L232.6,407.8ZM147,124.5L147,141.9L164.5,141.8L164.4,176.2L103.4,176.2L102.6,124.3L147,124.5ZM164.4,202.2L209.5,201.8L209.2,206L209.4,228L198.5,227.9L198.5,236.6L190.2,236.6L147.1,236.9L147,210.8L147,202.1L164.4,202.2ZM190.4,375.9L190.5,383.4L190.5,384.6L164.9,384.7L165.1,397.7L127.1,397.7L126.2,389.9L122.9,379L122.6,378.5L122.3,373.2L122.7,367.3L148,367.5L190.4,366.9L190.4,375.9ZM284,130.3L287,132L288.1,132.6L288,141.8L280,141.8L280,150.5L270.7,150.1L270.9,154.3L262,153.9L262,149.9L209.5,150.3L209.4,141.8L217.5,141.8L217.5,110L218.9,110.4L263.7,122.6L267.8,123.7L268.8,124L269.6,124.2L271.5,124.7L274.5,125.5L279.2,127.5L284,130.3ZM315.8,446.9L315.9,429.2L316.2,420.4L324.6,420.5L349.7,420.8L349.3,441.9L349.3,442.7L349.3,444.1L349.2,455.7L336.8,455.9L332.5,455.8L316.5,455.7L315.8,446.9ZM325.5,317.3L325.5,319.1L325.5,346.2L325.6,350.7L321.1,350.7L291.4,350.5L291.4,341.7L291.4,315.7L301.8,315.7L325.5,315.6L325.5,317.3ZM104.2,280.4L104.1,315.3L98.2,322.7L103.8,330.4L102.1,337.6L100.6,337.3L99.7,336.9L94,330.9L90.6,327L89.2,326.6L84.4,324.1L80.5,320.7L79.7,319.9L78.4,316.9L78.8,315.4L76.6,307.7L76.1,306.6L73.4,303.8L72.8,303.3L67.6,300.6L64.9,299.4L68.8,281.4L95.6,280.3L104.2,280.4ZM8.1,175.6L8.2,174.5L9.3,168.2L11.3,167L13.9,165L15.3,163.6L16.4,160.2L16.8,158.1L18.8,153.2L19.8,151.6L20.7,150.5L24.4,147.6L39.4,138.5L47.7,133.3L49.1,132.8L50,132.6L50,128.6L50,124.3L67.3,124.2L68.5,141.6L68.6,176L59.9,176L59.9,167.4L33.4,167.1L33.4,175.8L8.1,175.6ZM190.1,255.6L190.1,271.5L190.1,297.5L155.7,297.8L155.7,289L147.1,289L147.2,280.4L147.2,254.3L147.1,245.6L147.2,244.5L147.1,240.4L147.1,236.9L190.2,236.6L190.1,255.6ZM232.3,410.7L231.8,409.9L232.6,407.8L240.8,402L240.9,384.2L231.5,382.8L227.7,375.9L240.8,375.7L266,375.7L282.9,376.7L282.7,411.5L232.3,410.7ZM165.3,422.8L152.6,432.2L137,440.8L130.1,441.3L129.3,435.9L129.1,433.8L129.1,432L129,427.5L129.3,426.5L130.6,425.7L131.3,424.8L137.2,415.7L137.6,414.5L135.6,410.8L134.1,408.6L126.8,402.8L127.1,397.7L165.1,397.7L165.3,422.8ZM325.5,315.6L329.1,315.6L332.6,315.7L340.5,315.8L351.1,315.9L351.2,350.8L342.7,350.8L342.7,346.2L331.9,346.2L325.5,346.2L325.5,319.1L325.5,317.3L325.5,315.6ZM295.2,420.2L282.7,420.2L282.7,411.5L282.9,376.7L291.4,376.6L325.8,376.9L325.8,385.6L324.6,420.5L316.2,420.4L295.2,420.2ZM130.9,332L129.9,315.3L129.9,280.3L147.2,280.4L147.1,289L155.7,289L155.7,297.8L190.1,297.5L190.4,315.1L190.4,324.5L148.3,324.2L143.6,332.9L130.9,332ZM284.6,237.1L276.1,237.1L267.5,237.1L267.5,228.1L253.2,228.1L253.2,193.3L257.5,193L280.1,193.5L288.8,193.5L288.6,202.1L306.2,202.1L306,219.5L308.8,228.3L284.6,228.2L284.6,237.1ZM308.8,228.3L319.9,228.3L319.5,254.5L302,254.4L302.1,245.7L284.7,245.7L284.6,237.1L284.6,228.2L308.8,228.3ZM329.6,315.6L325.5,315.6L301.8,315.7L302,280.9L311.2,280.9L313.3,280.9L336.8,281.5L340.7,281.3L340.5,315.8L332.6,315.7L329.6,315.6ZM209.4,167L209.4,184.5L209.5,201.8L164.4,202.2L164.4,176.2L164.5,141.8L191.1,141.9L209.4,141.8L209.5,150.3L209.4,165L209.4,167ZM16.6,219L59.8,219L61.2,227.9L61.2,254.2L16.9,253.8L17.7,246.3L16.4,239.2L14.8,235.4L14.7,232.2L16.5,220.6L16.6,219ZM129.9,280.3L129.9,315.3L130.9,332L117.8,336.3L118.8,341.6L111.9,341.6L111,340.3L108.8,339.1L105.8,338.1L102.9,337.8L102.1,337.6L103.8,330.4L98.2,322.7L104.1,315.3L104.2,280.4L129.9,280.3ZM311.2,280.9L302,280.9L301.8,315.7L291.4,315.7L267.4,315.6L267.5,271.9L311.3,272.2L311.2,280.9ZM129.9,280.3L104.2,280.4L95.6,280.3L95.6,277.7L95.6,271.6L95.6,254.4L147.2,254.3L147.2,280.4L129.9,280.3ZM324,167.8L306.3,167.7L305.8,138.5L306.4,138.9L306.7,140L307,141.2L309,141.5L310.5,141.2L316.5,137.9L318.2,138.2L318.7,140L319.5,140.9L324.2,141.8L327.5,141.1L333.2,144.9L336.5,143.7L336.9,144.8L339.2,145.5L339.8,145L341.7,145.5L344.3,147L345.8,148.1L346.9,149L348.9,152.4L347.9,154.4L346.6,155.9L344.7,157.7L344.9,159L347.5,161.4L349.1,162L350,161.9L350,168.7L324,167.8ZM280.1,193.5L280,176.2L280,150.5L280,141.8L288,141.8L288.1,132.6L293.9,136L294.6,136.9L296.4,137.8L299.6,138.1L301.8,137.3L305.8,138.5L306.3,167.7L324,167.8L323.8,202.3L306.2,202.1L288.6,202.1L288.8,193.5L280.1,193.5ZM145.3,471.4L143.3,470.4L137.9,466.2L137.1,464.3L136.7,463L136.2,459.6L134.5,451.7L133.4,450.4L131.5,449.5L130.1,441.3L137,440.8L152.6,432.2L165.3,422.8L173.9,418.9L182.1,419.9L182.3,458.7L182.3,489.3L181.5,489.3L178.9,489.3L177.7,489.2L174.8,489.2L173.9,489.2L173.1,489.2L169,489.2L167.1,489.2L167.4,488.7L166.8,485.6L162.7,476.9L162.3,476.4L161.5,475.9L158,474.9L152.7,473.7L149,472.6L145.3,471.4ZM282.9,376.7L266,375.7L265.9,363.4L269.3,358.7L271.4,341.7L291.4,341.7L291.4,350.5L291.4,376.6L282.9,376.7ZM223.9,458.6L182.3,458.7L182.1,419.9L191.8,419.3L198.8,423.6L224,419.4L224,454.3L223.9,458.6ZM315.9,429.2L315.8,446.9L315.8,455.7L307.5,455.7L304,455.7L299.5,455.7L282.4,455.3L282.7,420.2L295.2,420.2L316.2,420.4L315.9,429.2ZM227.7,375.9L225,375.9L224.1,375.9L190.4,375.9L190.4,366.9L190.4,324.5L190.4,315.9L219.4,315.1L217.8,320.7L219.3,322.1L210.5,331L214.7,340.6L215.5,354L222,361.7L227.7,375.9ZM367.4,485.2L367.5,487L367.7,488.5L368.3,490.8L367.2,490.8L365.2,490.8L361.2,490.7L356.2,490.6L354.9,490.5L350.6,490.5L340,490.4L338.8,490.4L334.9,490.5L332.6,490.5L332.5,478.9L340.8,478.9L340.8,473L367.9,473.2L367.6,474.3L367.4,475.3L367,478.3L367,479.3L367.2,480.4L367.6,481.3L367.4,481.9L367.4,482.7L367.4,484.2L367.4,485.2ZM182.3,458.7L223.9,458.6L224,489.4L217.7,489.4L213.6,489.4L212.7,489.3L211.3,489.3L205.9,489.2L202.4,489.2L200.9,489.2L199.6,489.2L197.9,489.2L196.7,489.2L194.7,489.2L193.6,489.2L191,489.3L186.8,489.3L183.7,489.3L182.3,489.3L182.3,458.7ZM383.2,230.5L383.4,231.5L382.4,231.8L381.8,232.4L380.7,235.5L380.8,238.6L380.4,242.3L378.1,242.7L375.7,242.6L371,243.4L358.1,240.7L358.2,238L345.6,237.6L345.7,229L340.8,228.8L341,220.2L332.3,219.8L332.5,202.5L323.8,202.3L324,167.8L350,168.7L350,161.9L351.4,161L354.8,160.5L363.5,165.1L366.3,167.7L367.8,169.2L369.7,172L366.7,174L366.6,175.3L368.6,178.1L369.1,183.4L368.8,190L368.4,191.5L367.9,192.8L367.4,193.6L366.9,194L364.1,197.6L362.1,204.5L364.8,206L365.6,205.5L366,204.8L369,204.7L370.4,204.9L371.8,204.8L374.1,202.3L375.8,201L377.2,201.8L378.4,203.1L379.1,204.9L379.1,206.1L374.8,214L374.6,215.7L373.2,219.3L372.6,219.8L372.9,222.3L373.2,222.9L378.3,229.2L383.2,230.5ZM240.8,375.7L241,341.8L271.4,341.7L269.3,358.7L265.9,363.4L266,375.7L240.8,375.7ZM371,243.4L369.7,243.8L369,244L367.4,244.6L366.9,245L365.7,246.7L365.3,247.6L365.3,248.7L365.5,249.3L365.8,249.9L366.4,250.9L366,251.9L365.7,252.4L365,252.9L364.6,253.5L364.5,254.2L363.7,255.9L362.8,256.1L362.3,256.5L361.8,256.8L361.3,257.2L361,257.8L360.8,258.5L360.4,259.4L359.9,260.7L359.6,261.6L358.3,264.4L357.6,264.7L357.2,265.1L356.7,265.6L356.1,266.6L355.4,267.9L355.2,269.4L355.1,270.1L355,270.8L354.9,272.2L337,272L336.6,254.7L319.5,254.5L319.9,228.3L308.8,228.3L306,219.5L306.2,202.1L323.8,202.3L332.5,202.5L332.3,219.8L341,220.2L340.8,228.8L345.7,229L345.6,237.6L358.2,238L358.1,240.7L371,243.4ZM209.4,184.5L209.4,167L209.4,165L209.5,150.3L262,149.9L262,153.9L270.9,154.3L270.7,150.1L280,150.5L280,175.9L280.1,193.5L257.5,193L253.2,193.3L253,184.5L209.4,184.5ZM95.6,271.6L95.6,277.5L95.6,280.3L68.8,281.4L64.9,299.4L62.7,298.4L55.2,296L54.3,295.4L53.7,294.6L51.2,292.6L50.2,291.5L49.4,290L49.4,288.1L48.6,286.2L61.3,286L61.3,271.6L95.6,271.6ZM16.6,256.4L16.9,253.9L61.2,254.2L61.3,271.6L61.3,286L48.4,285.9L47.5,284.9L46.7,284.5L45.5,284.2L36,283.4L33,283L31.9,282.4L26.9,277.1L26.8,276.1L26.1,275.1L19,268.6L14,265.5L15.3,260.6L16.6,256.4ZM241,315.4L232,315.2L231.9,288.9L223.5,288.8L223.5,271.5L267.5,271.9L267.4,315.6L241,315.4ZM398.6,272.4L398.2,273.3L397.6,274.8L397.1,275.9L396.6,276.9L395.4,277.9L394.1,279.4L393.3,281.4L391.9,284.6L391.5,286.1L390.9,288.4L390.7,289.4L390.5,290.9L390.3,292.3L390,293.2L389.7,293.9L389.4,295.7L389.1,297.6L388.8,298.5L388.5,299.8L388.3,300.6L388.3,302.4L388.1,303.2L387.2,304.9L386.6,306.9L370.7,307.3L371,275.5L371.5,275.1L371.8,274.4L371.9,273.6L372.9,272.3L398.4,272.4ZM55.8,75L56.5,74.5L56.9,73.7L57.3,72.7L57.5,72.1L57.5,71L57.1,70.5L56.9,69.8L57,69L57.4,68.2L58.6,67.6L62.6,65.1L64.5,65.1L68.4,69.1L69.1,69.4L70.3,69.5L71.7,70.7L72.7,71.4L73.5,71.7L74.9,72L75.8,71.8L78.8,71L79.6,70.9L80.3,70.8L82.1,71L83.6,71L85,70.7L85.7,70.5L86.3,70.2L87.9,69.4L88.6,69.1L89.6,68.7L93.7,67.3L94.4,67.1L95.4,66.7L96.6,66.2L97.4,65.8L99.6,64.7L100.8,64.3L102.2,64.4L102.6,124.3L67.3,124.2L50,124.3L50,123.3L50,122L50,117.5L50,115.6L50.1,110.5L50.1,109.6L50.1,108.6L50.1,98.3L50.1,96.8L50.1,92.1L50.1,90.4L50.2,79.5L50.2,77.5L50.1,73.7L51.2,74.4L51.7,74.8L52.7,74.9L53.7,75.1L54.7,75L55.8,75ZM173.6,81.6L174.4,81.9L175.1,81.4L175.8,81.2L176.7,81L177.3,81.4L178.6,82.3L181.3,83.8L182.9,83.4L183.1,84.3L184.1,85.6L186,86.1L187.2,86L190.3,88.4L192.3,88.1L198,92.1L199.9,95.9L200.7,96L203,102.5L204,104L204,106.3L217.5,110L217.5,141.8L209.4,141.8L191.1,141.9L191,124.5L182.3,124.6L182.3,116L173.4,115.9L173.6,81.6ZM386.5,307.2L386.4,307.9L386.4,309.3L386.7,310.6L387.7,313.2L387.9,313.8L388.5,315.4L389,317L389.1,318.9L388.7,320.7L388.2,322L386.8,324L386,324.7L385.1,325.6L382.7,326.7L381,327.8L379.3,329.5L378.9,330.8L378.6,331.7L378.7,333.3L378.5,334.8L377.5,336.3L376.6,338L376.4,338.7L376,340L375.8,340.9L375.5,343.4L375.2,344.1L374.9,344.6L374.3,345.6L374.1,346.3L374,347L373.7,348.3L373.5,349.7L373.3,350.6L351.2,350.8L351.1,315.9L362.1,316L362.1,307.2L370.7,307.3L386.5,307.2ZM361.8,420.8L362.1,421.3L362.3,422L362.6,422.9L362.2,424L362,424.6L361.5,425.7L361.2,426.3L361.2,427.4L361.7,428.6L362.7,429.8L363.2,431L363.6,432.6L363.4,433.6L363,434.1L362.5,434.9L362,435.4L361.6,435.8L361.4,436.9L361.5,437.9L361.7,438.8L362,439.6L362.8,440.8L364.3,442.2L365.1,443.8L365.2,444.8L365.3,445.5L365.2,447.6L365,449.9L365,451L365.9,454.3L366.1,455L366.4,455.8L349.2,455.7L349.3,444.1L349.3,443.3L349.3,442L349.7,420.8L354.6,420.7L360,420.8L360.9,420.8L361.8,420.8ZM360.4,415.2L360.5,416.3L361.4,420L361.8,420.8L360.9,420.8L360,420.8L354.6,420.7L349.7,420.8L351.3,385.8L368.7,385.7L368.5,387.3L368.5,388.9L368.8,390.7L367.8,393.9L366.4,396.5L364.4,399.5L363.7,400.6L363.4,401.4L363.2,402L362.9,403.1L362.5,404.8L362.1,408.5L362,409.2L361.4,410.8L361.1,411.6L361,412.4L360.8,413.2L360.6,414L360.4,415ZM351.3,385.8L349.7,420.8L324.6,420.5L325.8,385.6L342.8,385.7L351.3,385.8ZM219.4,315.1L231.9,315.2L241,315.4L241,341.8L240.9,375.5L227.7,375.9L222,361.7L215.5,354L214.7,340.6L210.5,331L219.3,322.1L217.8,320.7L219.4,315.1ZM299.1,456.6L299.2,490.6L287.6,490.5L283.9,490.4L282.4,490.4L280.3,490.4L278.3,490.4L276.3,490.4L275.1,490.3L271.7,490.3L267.3,490.2L265.8,490.2L262.7,490.1L257.7,490L257.2,455.5L282.4,455.3L299.1,455.7L299.1,456.6ZM373.2,350.8L373,351.5L372.9,352.6L373.4,354.7L373.4,355.9L373.3,356.8L373.5,358.1L373.5,359L375.4,363.3L375.2,365L374.8,365.7L374.7,366.4L374.8,367.7L375.2,369.3L375.2,371.2L375,372L373.5,375L373,376L372.7,376.5L372.4,377.1L369.7,382L369.1,383.5L368.8,385.1L351.3,385.8L342.8,385.7L342.7,350.8L351.2,350.8L373.2,350.8ZM304,455.7L307.5,455.7L315.8,455.7L332.5,455.8L332.5,478.9L332.6,490.5L324.6,490.5L321.5,490.5L318.3,490.5L304.1,490.6L299.2,490.6L299.1,456.6L299.1,455.7L304,455.7ZM354.9,272.2L354.9,273L354.2,273.5L353.9,274L353.7,275.4L353.5,276.3L353.6,277.1L354.1,278.6L354,279.6L353.3,279.8L353.1,280.5L352.8,281.2L352.3,282.1L351.7,282.3L351.2,282.8L351.5,283.7L352.7,285L353.8,286.1L354.8,286.5L355.7,286.8L358.2,287L358.7,286.7L359.2,286.4L359.6,285.9L360,285.2L361.2,283.1L361.2,282.3L361.2,281.5L361.7,281.2L362.1,280.8L363.5,279.2L365.4,278.1L366.2,277.6L366.7,277.2L367.7,276.4L369.2,276.2L370.1,276.1L370.8,275.8L370.7,307.3L362.1,307.2L362.1,316L351.1,315.9L340.5,315.8L340.7,281.3L336.8,281.5L337,272L354.9,272.2ZM291.4,315.7L291.4,341.7L271.4,341.7L241,341.8L241,315.4L267.4,315.6L291.4,315.7Z", "lon0": -93.0, "lat1": 47.4, "k": 100, "co": 0.7083398377245289};
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const fmt = n => (Math.round(n * 100) / 100).toString();
+const hh = n => fmt(n) + ' h';
+if (!D) app.innerHTML = '<p class="empty">No data. Run <code>sbaic dashboard</code> to build this page.</p>';
+const C = D ? D.clients : [];
+const byId = Object.fromEntries(C.map(c => [c.client_id, c]));
+let today = D ? D.today : '';  // replaced below by the viewer's own date
+const CAP = D ? D.cap : 20;
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOWL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pd = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? new Date(+m[1], m[2]-1, +m[3]) : null; };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+// Live date: the page always works from the day you open it, not the day it was built.
+if (D) today = iso(new Date());
+const dlabel = s => { const d = pd(s); return d ? `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}` : (s || ''); };
+const dlong = s => { const d = pd(s); return d ? `${DOWL[d.getDay()]}, ${MONL[d.getMonth()]} ${d.getDate()}` : (s || ''); };
+const dayDiff = s => { const a = pd(s), b = pd(today); return a && b ? Math.round((a - b) / 864e5) : null; };
+const rel = s => { const n = dayDiff(s); if (n === null) return ''; if (n === 0) return 'today'; if (n === 1) return 'tomorrow'; if (n === -1) return 'yesterday'; return n > 0 ? `in ${n} days` : `${-n} days ago`; };
+const ampm = (h, m) => `${h % 12 || 12}${m ? ':' + String(m).padStart(2,'0') : ':00'} ${h >= 12 ? 'PM' : 'AM'}`;
+const clock = mins => ampm(Math.floor(mins / 60), mins % 60);
+const short = mins => clock(mins).replace(':00', '').replace(' ', '').toLowerCase().replace('m', '');
+const link = (cid, txt) => `<a href="#client-${esc(cid)}">${esc(txt)}</a>`;
+const fileLink = (href, txt) => !D.links || !href ? '' : LIVE ? `<a href="#" data-open="${esc(href)}">${esc(txt)}</a>` : `<a href="${esc(encodeURI((D.link_base || '') + href))}">${esc(txt)}</a>`;
+const wdOf = h => h.workday === 'yes' ? 'yes' : (h.workday === 'saved' ? 'saved' : 'no');
+const WD = {yes:'Entered', saved:'Saved, not submitted', no:'Not entered'};
+const isInt = h => !h.client_id || h.client_id === 'admin';
+// Time types. Every logged hour is billable: client work, or SBAIC internal time.
+const TT = [['eng','Meetings','--t-eng'],['prep','Prep','--t-prep'],['adm','Follow-up and build','--t-adm'],['int','SBAIC internal','--t-int']];
+const TL = Object.fromEntries(TT.map(([k, l]) => [k, l]));
+const typeOf = h => isInt(h) ? {eng:0, prep:0, adm:0, int:num(h.hours)} : {eng:num(h.engagement), prep:num(h.prep), adm:num(h.admin), int:0};
+const sumT = rows => rows.reduce((a, h) => { const t = typeOf(h); for (const k in t) a[k] += t[k]; a.all += num(h.hours); return a; }, {eng:0, prep:0, adm:0, int:0, all:0});
+const stack = (t, scale) => { const T = scale || TT.reduce((s, [k]) => s + t[k], 0) || 1;
+  return `<div class="stack" role="img" aria-label="${esc(TT.filter(([k]) => t[k]).map(([k, l]) => `${l} ${fmt(t[k])} hours`).join(', '))}">${TT.map(([k, l, v]) => t[k] ? `<i style="width:${t[k] / T * 100}%;background:var(${v})" title="${esc(l)}: ${fmt(t[k])} h"></i>` : '').join('')}</div>`; };
+const keys = only => `<div class="keys">${TT.filter(([k]) => !only || only.includes(k)).map(([, l, v]) => `<span style="--c:var(${v})">${l}</span>`).join('')}</div>`;
+const tag = (txt, cls = '') => `<span class="tag ${cls}">${esc(txt)}</span>`;
+// "9:30 AM-1:30 PM" in an hours note gives a session its clock time
+const timeIn = s => { const m = /(\d{1,2})(?::(\d\d))?\s*(AM|PM)?\s*[-–]\s*(\d{1,2})(?::(\d\d))?\s*(AM|PM)/i.exec(s || ''); if (!m) return null;
+  const to24 = (h, ap) => (+h % 12) + (ap.toUpperCase() === 'PM' ? 12 : 0);
+  return {start: to24(m[1], m[3] || m[6]) * 60 + +(m[2] || 0), end: to24(m[4], m[6]) * 60 + +(m[5] || 0)}; };
+const actBtn = (cid, r, lab) => true ? `<button class="act" data-act="session" data-cid="${esc(cid)}"${r ? ` data-date="${esc(r.date)}" data-start="${esc(r.start || '')}" data-min="${esc(r.min || '')}"` : ''}>${lab || 'Log or rebook'}</button>` : '';
+const wfBtn = (wf, cid, lab, extra) => true ? `<button class="dbtn" data-wf="${esc(wf)}" data-cid="${esc(cid || '')}"${extra ? ` data-args="${esc(extra)}"` : ''}>${esc(lab)}</button>` : '';
+const firstName = cid => ((byId[cid] || {}).name || cid || '').split(/[ &]/)[0];
+
+function md(src) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/(^|[\s(])_([^_]+)_(?=[\s).,]|$)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  const L = String(src || '').split(/\r?\n/); let out = '', i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = /^(#{1,6})\s+(.*)/.exec(l))) { out += `<h4>${inline(m[2])}</h4>`; i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out += '<hr>'; i++; continue; }
+    if (/^\s*\|/.test(l)) {
+      const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(x => x.trim());
+      const body = rows.filter(r => !/^\s*\|[\s|:-]+\|?\s*$/.test(r));
+      if (!body.length) continue;
+      out += '<div class="scroll"><table><thead><tr>' + cells(body[0]).map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>' +
+        body.slice(1).map(r => '<tr>' + cells(r).map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+      continue;
+    }
+    if (/^\s*([-*+]|\d+\.)\s+/.test(l)) {
+      const ord = /^\s*\d+\./.test(l); let items = '';
+      while (i < L.length && /^\s*([-*+]|\d+\.)\s+/.test(L[i])) {
+        let t = L[i].replace(/^\s*([-*+]|\d+\.)\s+/, ''); let cls = '';
+        const cb = /^\[( |x|X)\]\s*/.exec(t);
+        if (cb) { cls = cb[1] === ' ' ? '' : 'done'; t = `<span class="cb">${cb[1] === ' ' ? '☐' : '☑'}</span>` + inline(t.slice(cb[0].length)); } else t = inline(t);
+        items += `<li class="${cls}">${t}</li>`; i++;
+      }
+      out += ord ? `<ol>${items}</ol>` : `<ul>${items}</ul>`; continue;
+    }
+    const para = []; while (i < L.length && L[i].trim() && !/^(#{1,6}\s|\s*\||\s*([-*+]|\d+\.)\s)/.test(L[i])) para.push(L[i++]);
+    const prov = /^_[^_].*_\s*$/.test(para[0]) && para.length === 1;
+    out += `<p${prov ? ' class="prov"' : ''}>${para.map((x, j) => inline(x.trim()) + (j < para.length - 1 ? (/\s{2,}$/.test(x) ? '<br>' : ' ') : '')).join('')}</p>`;
+  }
+  return `<div class="md">${out}</div>`;
+}
+
+/* ---------- derived data ---------- */
+const HOURS = D ? D.hours : [];
+const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+const SLOT = 60;  // a booking with no end time is over an hour after it starts
+const bkOf = c => { const m = /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d):(\d\d))?\s*(.*)$/.exec(c.next_meeting || ''); return m ? {date: m[1], start: m[2] ? +m[2] * 60 + +m[3] : null, label: m[4] || 'Booked session'} : null; };
+const over = b => !!b && (b.date < today || (b.date === today && b.start != null && nowMin() >= b.start + SLOT));
+// recompute the date- and time-based flags against right now
+for (const c of C) {
+  c.days_since = c.last_contact ? -dayDiff(c.last_contact) : null;
+  c.flags = c.flags.filter(f => f !== 'gone quiet' && f !== 'booked date passed');
+  if (c.active && c.days_since != null && c.days_since > (D.stale_days || 14)) c.flags.push('gone quiet');
+  if (over(bkOf(c))) c.flags.push('booked date passed');
+}
+const hoursByDay = {};
+for (const h of HOURS) (hoursByDay[h.date] ||= []).push(h);
+const bookingOf = bkOf;
+const EVENTS = [];
+for (const c of C) {
+  for (const s of c.sessions) {
+    const hr = c.hours.filter(h => h.date === s.date);
+    const t = hr.map(h => timeIn(h.note)).find(Boolean);
+    EVENTS.push({date: s.date, cid: c.client_id, kind: s.no_show === 'yes' ? 'noshow' : 'held', title: s.session || 'Session',
+      min: num(s.actual_min) || null, start: t ? t.start : null, end: t ? t.end : null, hours: hr, note: s.note});
+  }
+  const b = bookingOf(c);
+  if (b && c.active && !c.sessions.some(s => s.date === b.date))
+    EVENTS.push({date: b.date, cid: c.client_id, kind: over(b) ? 'confirm' : 'booked', title: b.label, start: b.start, end: null, hours: [], min: null});
+  for (const r of c.unlogged_recordings || []) {
+    const [hh_, mm_] = (r.start || '').split(':').map(Number), st = r.start ? hh_ * 60 + mm_ : null;
+    const ce = EVENTS.find(e => e.cid === c.client_id && e.kind === 'confirm' && e.date === r.date);
+    if (ce) { ce.rec = r; ce.start = ce.start ?? st; ce.min = r.min; continue; }
+    EVENTS.push({date: r.date, cid: c.client_id, kind: 'rec', title: 'Teams recording', start: st, end: st != null && r.min ? st + r.min : null, hours: [], min: r.min, rec: r});
+  }
+}
+EVENTS.forEach((e, i) => e.i = i);
+const evByDay = {};
+for (const e of EVENTS) (evByDay[e.date] ||= []).push(e);
+for (const k in evByDay) evByDay[k].sort((a, b) => (a.start ?? 1e4) - (b.start ?? 1e4));
+const KIND = {held:'Held', booked:'Booked', confirm:'Meeting time passed, confirm', noshow:'No-show', rec:'Recorded, not logged'};
+const KCLS = {held:'', booked:'acc', confirm:'amb', noshow:'red', rec:'amb'};
+const confirmOf = c => EVENTS.find(e => e.cid === c.client_id && e.kind === 'confirm');
+const futureOf = c => { const b = bookingOf(c); return b && !over(b) ? b : null; };
+
+function health(c) {
+  const f = c.flags;
+  if (!c.active) return {txt: c.phase.replace(/^\d+\.\s*/, ''), cls: '', score: -1};
+  const cf = confirmOf(c);
+  if (cf) return {txt: 'Confirm last session', cls: 'red', score: 90};
+  if (f.includes('over cap')) return {txt: 'Over cap', cls: 'red', score: 85};
+  if (f.includes('gone quiet')) return {txt: `Quiet ${c.days_since} days`, cls: 'amb', score: 60 + Math.min(c.days_since, 60) / 6};
+  if (!futureOf(c)) return {txt: 'Needs booking', cls: 'amb', score: 55};
+  if (f.includes('near cap')) return {txt: 'Near cap', cls: 'amb', score: 50};
+  if (f.includes('next steps out of date')) return {txt: 'Next steps stale', cls: 'amb', score: 40};
+  const b = futureOf(c);
+  return {txt: `Booked ${b.date === today ? 'today' : dlabel(b.date)}`, cls: 'grn', score: 20 - dayDiff(b.date) / 100};
+}
+
+/* ---------- popover (hover or keyboard focus) ---------- */
+const pop = document.getElementById('pop');
+let popFor = null;
+function evPop(e) {
+  const c = byId[e.cid] || {}; const t = sumT(e.hours);
+  const when = e.start != null ? clock(e.start) + (e.end ? ` to ${clock(e.end)}` : '') : '';
+  const wd = [...new Set(e.hours.map(wdOf))].map(s => `<span class="st-${s}">${WD[s]}</span>`).join(', ');
+  return `<h4>${esc(c.name || e.cid)}</h4><div class="mute small">${esc(c.business || '')}</div>
+   <div class="row"><span>${esc(e.title)}</span>${tag(KIND[e.kind], KCLS[e.kind])}</div>
+   <div class="row mute small"><span>${dlabel(e.date)}${when ? ', ' + when : ''}</span>${e.min ? `<span>${e.min} min</span>` : ''}</div>
+   ${e.hours.length ? `<div style="margin-top:8px">${stack(t)}</div><div class="small" style="margin-top:4px">Billed ${hh(t.all)}: ${TT.filter(([k]) => t[k]).map(([k]) => `${TL[k].toLowerCase()} ${fmt(t[k])}`).join(', ')}</div><div class="small">Workday: ${wd}</div>` : ''}
+   ${e.kind === 'booked' ? `<div class="small mute" style="margin-top:6px">${esc(rel(e.date))}. ${fmt(c.hours_used)} of ${CAP} h used so far.</div>` : ''}
+   ${e.kind === 'confirm' ? `<div class="small" style="margin-top:6px">No session or hours are logged for this date yet.${e.rec ? ` A Teams recording from ${esc(e.rec.start)} was found${e.rec.min ? ', ' + e.rec.min + ' min' : ''}.` : ''}</div>` : ''}
+   ${e.kind === 'rec' ? `<div class="small" style="margin-top:6px">A Teams recording${e.rec.min ? ' of ' + e.rec.min + ' min' : ''} exists, but no session is logged within a day of it.</div>` : ''}`;
+}
+function showPop(el, html) {
+  pop.innerHTML = html; pop.classList.add('on'); pop.setAttribute('aria-hidden', 'false'); popFor = el;
+  const r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const x = Math.min(Math.max(8, r.left), innerWidth - pw - 8);
+  let y = r.bottom + 6; if (y + ph > innerHeight - 8) y = Math.max(8, r.top - ph - 6);
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}
+function hidePop() { pop.classList.remove('on'); pop.setAttribute('aria-hidden', 'true'); popFor = null; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && popFor) { const f = popFor; hidePop(); f.focus && f.focus(); } });
+addEventListener('scroll', hidePop, {passive: true});
+
+/* ---------- calendar ---------- */
+const t0 = pd(today) || new Date();
+let calMonth = new Date(t0.getFullYear(), t0.getMonth(), 1);
+let selDay = null;  // null shows the upcoming agenda in the side panel
+function calendar() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+  const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
+  let cells = '';
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const k = iso(d);
+    const evs = evByDay[k] || [], t = sumT(hoursByDay[k] || []);
+    const cls = ['day', d.getMonth() !== m ? 'out' : '', k === today ? 'today' : '', k === selDay ? 'sel' : '', d.getDay() % 6 === 0 ? 'wknd' : ''].join(' ');
+    const lab = `${dlong(k)}. ${evs.length ? evs.map(e => `${(byId[e.cid] || {}).name} ${KIND[e.kind].toLowerCase()}`).join(', ') : 'No sessions'}${t.all ? '. ' + fmt(t.all) + ' hours logged' : ''}`;
+    if (i % 7 === 0) cells += '<div role="row" style="display:contents">';
+    cells += `<div role="gridcell" class="${cls}" data-d="${k}" tabindex="${k === (selDay || today) ? 0 : -1}" aria-selected="${k === selDay}" aria-label="${esc(lab)}">
+      <div class="top"><span class="dn">${d.getDate()}</span>${t.all ? `<span class="dh tnum">${fmt(t.all)} h</span>` : ''}</div>
+      ${t.all ? `<div class="dbar" aria-hidden="true">${TT.map(([kk, , v]) => t[kk] ? `<i style="width:${Math.min(100, t[kk] / 8 * 100)}%;background:var(${v})"></i>` : '').join('')}</div>` : ''}
+      ${evs.slice(0, 3).map(e => `<button class="chip k-${e.kind}" data-ev="${e.i}" tabindex="-1" aria-hidden="true">${e.start != null ? `<b>${short(e.start)}</b> ` : ''}${esc(firstName(e.cid))}</button>`).join('')}
+      ${evs.length > 3 ? `<button class="more" tabindex="-1" aria-hidden="true">+${evs.length - 3} more</button>` : ''}
+      ${evs.length ? `<div class="dots" aria-hidden="true">${evs.map(e => `<i class="k-${e.kind}"></i>`).join('')}</div>` : ''}
+    </div>`;
+    if (i % 7 === 6) cells += '</div>';
+  }
+  const mk = `${y}-${String(m + 1).padStart(2, '0')}`;
+  const me = EVENTS.filter(e => e.date.startsWith(mk));
+  const mh = sumT(HOURS.filter(h => h.date.startsWith(mk)));
+  const cnt = k => me.filter(e => e.kind === k).length;
+  const bits = [`${cnt('held')} held`, cnt('booked') && `${cnt('booked')} booked`, cnt('confirm') && `${cnt('confirm')} to confirm`, cnt('noshow') && `${cnt('noshow')} no-show`, cnt('rec') && `${cnt('rec')} recorded, not logged`].filter(Boolean).join(', ');
+  return `<div class="cal-bar">
+      <h2 id="calTitle" aria-live="polite">${MONL[m]} ${y}</h2>
+      <button class="navbtn" data-cal="-1" aria-label="Previous month">‹</button><button class="navbtn" data-cal="0">Today</button><button class="navbtn" data-cal="1" aria-label="Next month">›</button>
+      <div class="legend" aria-hidden="true"><span><i class="k-held"></i>Held</span><span><i class="k-booked"></i>Booked</span><span><i class="k-confirm"></i>Confirm</span><span><i class="k-noshow"></i>No-show</span><span><i class="k-rec"></i>Not logged</span></div>
+    </div>
+    <p class="small mute" style="margin:0 0 10px">${bits} · ${hh(mh.all)} logged. Hover a session for detail. Pick a day to see it in full.</p>
+    <div class="grid" role="grid" aria-labelledby="calTitle"><div role="row" style="display:contents">${DOW.map(d => `<div class="dow" role="columnheader">${d}</div>`).join('')}</div>${cells}</div>`;
+}
+function dayPanel(k) {
+  const evs = evByDay[k] || [];
+  const rows = (hoursByDay[k] || []).slice().sort((a, b) => ((timeIn(a.note) || {}).start ?? 1e4) - ((timeIn(b.note) || {}).start ?? 1e4));
+  const t = sumT(rows);
+  return `<button class="back" data-back>‹ Upcoming</button><h3>${dlong(k)}</h3><div class="small mute" style="margin-bottom:8px">${esc(rel(k))}${t.all ? ` · ${hh(t.all)} logged` : ''}</div>
+    ${t.all ? stack(t) : ''}
+    ${evs.length ? '' : '<p class="empty">No sessions on this day.</p>'}
+    ${evs.map(e => { const c = byId[e.cid] || {}; const tt = sumT(e.hours); return `<div class="ev"><div class="t tnum">${e.start != null ? clock(e.start) : 'No time'}</div>
+      <div><div>${link(e.cid, c.name || e.cid)} ${tag(KIND[e.kind], KCLS[e.kind])}</div><div class="small mute">${esc(e.title)}${e.min ? ` · ${e.min} min` : ''}${e.hours.length ? ` · billed ${hh(tt.all)}` : ''}</div>
+      ${(e.kind === 'rec' || e.kind === 'confirm') ? actBtn(e.cid, e.rec ? {...e.rec, date: e.date} : null, e.kind === 'rec' ? 'Log this session' : 'Log or rebook') : ''}
+      ${c.summary && !['held', 'rec'].includes(e.kind) ? `<div class="small" style="margin-top:4px">${esc(c.summary.slice(0, 170))}${c.summary.length > 170 ? '…' : ''}</div>` : ''}</div></div>`; }).join('')}
+    ${rows.length ? `<h3 style="margin:14px 0 4px;font-size:13px">Time logged</h3><ul class="q" style="padding:0">${rows.map(h => `<li><span class="tnum" style="flex:none;width:44px">${fmt(num(h.hours))} h</span><span>${isInt(h) ? 'SBAIC internal' : link(h.client_id, h.client)}<br><span class="small mute">${esc(h.activity)}</span></span><span class="what st-${wdOf(h)}">${WD[wdOf(h)]}</span></li>`).join('')}</ul>` : ''}`;
+}
+function agenda() {
+  const up = EVENTS.filter(e => e.kind === 'booked' && dayDiff(e.date) <= 14).sort((a, b) => (a.date + String(a.start ?? 9999).padStart(4, '0')).localeCompare(b.date + String(b.start ?? 9999).padStart(4, '0')));
+  const cf = EVENTS.filter(e => e.kind === 'confirm').sort((a, b) => b.date.localeCompare(a.date));
+  const row = e => { const c = byId[e.cid] || {}; return `<div class="ev"><div class="t tnum">${e.start != null ? clock(e.start) : 'Time TBC'}</div><div><div>${link(e.cid, c.name || e.cid)}</div><div class="small mute">${esc(e.title)} · ${fmt(c.hours_used)} of ${CAP} h used</div></div></div>`; };
+  let out = `<h3>Coming up</h3><div class="small mute">Next 14 days · ${up.length} session${up.length === 1 ? '' : 's'} booked</div>`;
+  if (cf.length) out += `<div class="agday" style="color:var(--amb)">Date passed, nothing logged</div>` + cf.map(e => `<div class="ev"><div class="t tnum">${dlabel(e.date).slice(4)}</div><div><div>${link(e.cid, (byId[e.cid] || {}).name)} ${tag('Confirm', 'amb')}</div><div class="small mute">${esc(e.title)}. ${e.rec ? `Recording found from ${e.rec.start}${e.rec.min ? ', ' + e.rec.min + ' min' : ''}. Log it.` : 'Log it, or rebook.'}</div>${actBtn(e.cid, e.rec ? {...e.rec, date: e.date} : null)}</div></div>`).join('');
+  const rl = EVENTS.filter(e => e.kind === 'rec' && dayDiff(e.date) >= -30).sort((a, b) => b.date.localeCompare(a.date));
+  if (rl.length) out += `<div class="agday" style="color:var(--amb)">Recorded, not logged</div>` + rl.map(e => `<div class="ev"><div class="t tnum">${dlabel(e.date).slice(4)}</div><div><div>${link(e.cid, (byId[e.cid] || {}).name)} ${tag('Recording', 'amb')}</div><div class="small mute">${e.rec.start}${e.min ? ', ' + e.min + ' min' : ''}. No session logged for it.</div>${actBtn(e.cid, {...e.rec, date: e.date}, 'Log this session')}</div></div>`).join('');
+  if (!up.length) out += '<p class="empty">Nothing booked in the next 14 days.</p>';
+  let last = '';
+  for (const e of up) { if (e.date !== last) { out += `<div class="agday ${e.date === today ? 'now' : ''}"><button class="back" data-goday="${e.date}" style="color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit">${e.date === today ? 'Today' : dayDiff(e.date) === 1 ? 'Tomorrow' : dlabel(e.date)}</button></div>`; last = e.date; } out += row(e); }
+  return out;
+}
+function bindCal(root) {
+  const main = root.querySelector('.cal-main'), panel = root.querySelector('.dayp');
+  const draw = focus => { main.innerHTML = calendar(); panel.innerHTML = selDay ? dayPanel(selDay) : agenda(); if (focus) { const el = main.querySelector(`[data-d="${selDay || today}"]`); el && el.focus(); } };
+  panel.addEventListener('click', e => { if (e.target.closest('[data-back]')) { selDay = null; draw(); } const d = e.target.closest('[data-goday]'); if (d) { pick(d.dataset.goday); draw(); } });
+  const pick = k => { selDay = k; const dd = pd(k); calMonth = new Date(dd.getFullYear(), dd.getMonth(), 1); };
+  draw();
+  main.addEventListener('click', e => {
+    const b = e.target.closest('[data-cal]');
+    if (b) { const v = +b.dataset.cal; if (v === 0) { pick(today); selDay = null; } else calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + v, 1); hidePop(); draw(); return; }
+    const ch = e.target.closest('.chip');
+    if (ch && matchMedia('(hover:hover)').matches) { location.hash = '#client-' + EVENTS[+ch.dataset.ev].cid; return; }
+    const d = e.target.closest('[data-d]');
+    if (d) { pick(d.dataset.d); hidePop(); draw(); if (!matchMedia('(min-width:1001px)').matches) panel.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  });
+  main.addEventListener('mouseover', e => { const ch = e.target.closest('.chip'); if (ch && ch !== popFor) showPop(ch, evPop(EVENTS[+ch.dataset.ev])); });
+  main.addEventListener('mouseout', e => { const ch = e.target.closest('.chip'); if (ch && !ch.contains(e.relatedTarget)) hidePop(); });
+  main.addEventListener('keydown', e => {
+    const d = e.target.closest('[data-d]'); if (!d) return;
+    const step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[e.key];
+    if (step || ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault(); const cur = pd(d.dataset.d);  // move from the focused day
+      if (step) cur.setDate(cur.getDate() + step);
+      else if (e.key.startsWith('Page')) cur.setMonth(cur.getMonth() + (e.key === 'PageUp' ? -1 : 1));
+      else cur.setDate(cur.getDate() + (e.key === 'Home' ? -cur.getDay() : 6 - cur.getDay()));
+      pick(iso(cur)); draw(true);
+      const evs = evByDay[selDay] || []; const el = main.querySelector(`[data-d="${selDay}"]`);
+      if (evs.length && el) showPop(el, evs.map(evPop).join('<hr>')); else hidePop();
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.dataset.d); draw(); const a = panel.querySelector('a'); a ? a.focus() : panel.focus(); }
+  });
+  main.addEventListener('focusout', e => { if (!main.contains(e.relatedTarget)) hidePop(); });
+}
+
+/* ---------- overview ---------- */
+const ym = off => { const x = new Date(t0.getFullYear(), t0.getMonth() + off, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; };
+const wdSplit = rows => { const w = {yes: 0, saved: 0, no: 0}; for (const h of rows) w[wdOf(h)] += num(h.hours); return w; };
+function figures() {
+  const cm = ym(0), lm = ym(-1), dom = t0.getDate(), mName = MONL[t0.getMonth()], lName = MONL[(t0.getMonth() + 11) % 12];
+  const held = EVENTS.filter(e => e.date.startsWith(cm) && e.kind === 'held').length;
+  const noshow = EVENTS.filter(e => e.date.startsWith(cm) && e.kind === 'noshow').length;
+  const soon = EVENTS.filter(e => e.kind === 'booked' && dayDiff(e.date) <= 14).sort((a, b) => (a.date + String(a.start ?? 9999).padStart(4, '0')).localeCompare(b.date + String(b.start ?? 9999).padStart(4, '0')));
+  const hc = sumT(HOURS.filter(h => h.date.startsWith(cm))), hl = sumT(HOURS.filter(h => h.date.startsWith(lm)));
+  const hlSoFar = sumT(HOURS.filter(h => h.date.startsWith(lm) && +h.date.slice(8, 10) <= dom));
+  const wd = wdSplit(HOURS), wdAll = wd.yes + wd.saved + wd.no || 1;
+  const zoho = HOURS.filter(h => !isInt(h) && h.zoho !== 'yes').reduce((s, h) => s + num(h.hours), 0);
+  const all = sumT(HOURS), client = all.eng + all.prep + all.adm;
+  const old = HOURS.filter(h => wdOf(h) === 'no' && dayDiff(h.date) < -7).reduce((s, h) => s + num(h.hours), 0);
+  const d = hc.all - hlSoFar.all;
+  const nx = soon[0];
+  return `<div class="figs">
+    <div class="card fig"><span class="lab">Sessions in ${mName}</span><span class="big tnum">${held}<small>held${noshow ? `, ${noshow} no-show` : ''}</small></span>
+      <span class="small">${soon.length ? `${soon.length} booked in the next 14 days` : '<span class="mute">Nothing booked in the next 14 days</span>'}</span></div>
+    <div class="card fig"><span class="lab">Billable hours in ${mName}</span><span class="big tnum">${fmt(hc.all)}<small>h</small></span>
+      ${stack(hc)}<span class="small"><span class="delta ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d)} h</span> <span class="mute">vs this point in ${lName}</span></span></div>
+    <div class="card fig"><span class="lab">Not yet in Workday</span><span class="big tnum" style="color:var(--red)">${fmt(wd.saved + wd.no)}<small>h</small></span>
+      <div class="stack" role="img" aria-label="Workday: ${fmt(wd.yes)} entered, ${fmt(wd.saved)} saved, ${fmt(wd.no)} not entered"><i style="width:${wd.yes / wdAll * 100}%;background:var(--grn)"></i><i style="width:${wd.saved / wdAll * 100}%;background:var(--amb)"></i><i style="width:${wd.no / wdAll * 100}%;background:var(--red)"></i></div>
+      <span class="small"><span class="st-saved">${fmt(wd.saved)} saved</span> · <span class="st-no">${fmt(wd.no)} not entered</span> · <a href="#hours">Zoho ${fmt(zoho)} h behind</a></span></div>
+    <div class="card fig"><span class="lab">Time in the room</span><span class="big tnum">${client ? Math.round(all.eng / client * 100) : 0}<small>% of client hours</small></span>
+      ${stack({eng: all.eng, prep: all.prep, adm: all.adm, int: 0})}
+      <span class="small mute">${all.eng ? `${fmt(Math.round((all.prep + all.adm) / all.eng * 10) / 10)} h of prep and follow-up per meeting hour` : ''}</span></div>
+  </div>`;
+}
+function queue() {
+  const act = C.filter(c => c.active);
+  const fromGap = (list, what) => list.map(p => { const folder = p.split(/[/ ]/)[0]; const cid = D.folder_of[folder]; const rest = p.slice(folder.length + 1).replace(/_/g, ' ');
+    return {cid, name: cid ? byId[cid].name : folder, what: `${what}${rest ? ' (' + rest + ')' : ''}`}; }).filter(x => !x.cid || byId[x.cid].active);
+  const it = (c, what) => ({cid: c.client_id, name: c.name, what});
+  const old = HOURS.filter(h => wdOf(h) === 'no' && dayDiff(h.date) < -7);
+  const G = [
+    ['Do now', 'var(--red)', [
+      ...EVENTS.filter(e => e.kind === 'confirm').map(e => it(byId[e.cid], `Booked ${dlabel(e.date)}. ${e.rec ? 'Recorded' + (e.min ? ', ' + e.min + ' min' : '') + '. Log it.' : 'Log it, or rebook.'}`)),
+      ...EVENTS.filter(e => e.kind === 'rec' && dayDiff(e.date) >= -30).map(e => it(byId[e.cid], `Recorded ${dlabel(e.date)}${e.min ? ', ' + e.min + ' min' : ''}, no session logged`)),
+      ...act.filter(c => c.flags.includes('over cap')).map(c => it(c, `${fmt(c.hours_used)} of ${CAP} h, over the cap`)),
+      ...(old.length ? [{href: '#hours', name: 'Workday', what: `${fmt(old.reduce((s, h) => s + num(h.hours), 0))} h older than a week, not entered`}] : []),
+    ]],
+    ['This week', 'var(--amb)', [
+      ...act.filter(c => c.flags.includes('gone quiet')).sort((a, b) => b.days_since - a.days_since).map(c => it(c, `No contact for ${c.days_since} days`)),
+      ...act.filter(c => !futureOf(c) && !confirmOf(c)).map(c => it(c, 'No session booked')),
+      ...act.filter(c => c.waiting_on.trim()).map(c => it(c, `Open: ${c.waiting_on}`)),
+      ...act.filter(c => c.flags.includes('near cap')).map(c => it(c, `${fmt(c.hours_used)} of ${CAP} h used`)),
+      ...act.filter(c => c.flags.includes('next steps out of date')).map(c => it(c, `Next steps older than the ${dlabel(c.last_session)} session`)),
+      ...C.flatMap(c => (c.noshow_with_recording || []).filter(d => dayDiff(d) >= -60).map(d => it(c, `Logged as a no-show on ${dlabel(d)}, but a recording exists. Check it.`))),
+    ]],
+    ['Housekeeping', 'var(--faint)', [
+      ...fromGap(D.gaps.sessions_without_hours, 'Meeting filed, hours not logged'),
+      ...fromGap(D.gaps.meetings_without_brief, 'No brief'),
+      ...fromGap(D.gaps.meetings_without_source, 'No transcript'),
+      ...D.gaps.unfiled_inbox.map(p => ({name: 'Inbox', what: p})),
+      ...D.gaps.clients_not_in_ledger.map(p => ({name: p, what: 'Folder not in the ledger'})),
+      ...act.filter(c => c.flags.includes('blank next steps')).map(c => it(c, 'Next steps still blank')),
+      ...C.filter(c => c.card_mismatch).map(c => it(c, c.card_mismatch)),
+      ...EVENTS.filter(e => e.kind === 'rec' && dayDiff(e.date) < -30).map(e => it(byId[e.cid], `Older recording ${dlabel(e.date)}, no session logged`)),
+    ]],
+  ];
+  return `<div class="card">${G.map(([title, col, items], i) => `<details class="grp" ${i === 0 || (i === 1 && items.length <= 8) ? 'open' : ''}>
+    <summary><span class="lamp" style="background:${col}"></span>${title}<span class="cnt">${items.length}</span></summary>
+    ${items.length ? `<ul class="q">${items.map((x, j) => `<li${j >= 4 ? ' class="xtra" hidden' : ''}><span>${x.cid ? link(x.cid, x.name) : x.href ? `<a href="${x.href}">${esc(x.name)}</a>` : esc(x.name)}</span><span class="what">${esc(x.what)}</span></li>`).join('')}</ul>${items.length > 4 ? `<button class="seeall" data-seeall aria-expanded="false">See all ${items.length}</button>` : ''}` : '<p class="empty" style="padding:0 16px 12px">Nothing here.</p>'}
+  </details>`).join('')}</div>`;
+}
+function meter(c) {
+  const t = sumT(c.hours), over = t.all > CAP, scale = Math.max(CAP, t.all);
+  return `<div class="meter ${over ? 'over' : ''}"><div class="stack" role="img" aria-label="${fmt(t.all)} of ${CAP} hours used">${TT.slice(0, 3).map(([k, l, v]) => t[k] ? `<i style="width:${t[k] / scale * 100}%;background:var(${v})" title="${l}: ${fmt(t[k])} h"></i>` : '').join('')}</div>
+    <span class="cap" style="left:calc(${CAP / scale * 100}% - 1px)" aria-hidden="true"></span>
+    <div class="lbl tnum"><span>${fmt(t.all)} of ${CAP} h</span><span>${over ? `<b style="color:var(--red)">${fmt(t.all - CAP)} h over</b>` : `${fmt(CAP - t.all)} h left`}</span></div></div>`;
+}
+function board() {
+  const act = C.filter(c => c.active).map(c => [c, health(c)]).sort((a, b) => b[1].score - a[1].score);
+  const rest = C.filter(c => !c.active);
+  const phases = {}; for (const [c] of act) { const p = c.phase.replace(/^\d+\.\s*/, '').toLowerCase(); phases[p] = (phases[p] || 0) + 1; }
+  return `<div class="sec-h"><h2>Clients</h2><p>${act.length} active (${Object.entries(phases).map(([p, n]) => `${n} in ${p}`).join(', ')}). The ones that need you come first.</p></div>
+    <div class="board">${act.map(([c, hs]) => { const b = futureOf(c); return `<a class="card cc" href="#client-${esc(c.client_id)}">
+      <div class="hd">${avatar(c)}<div><div class="nm">${esc(c.name)}</div><div class="biz">${esc(c.business)}</div></div>${tag(hs.txt, hs.cls)}</div>
+      ${meter(c)}
+      <div class="meta"><div><b>Last contact</b>${c.last_contact ? esc(rel(c.last_contact)) : '<span class="mute">n/a</span>'}</div><div><b>Next</b>${b ? `${b.date === today ? 'Today' : dlabel(b.date)}${b.start != null ? ', ' + clock(b.start) : ''}` : '<span class="mute">Not booked</span>'}</div></div>
+      ${c.summary ? `<p class="sum">${esc(c.summary)}</p>` : ''}
+    </a>`; }).join('')}</div>
+    ${rest.length ? `<details class="more-c"><summary>${rest.length} closed, on hold or not in contact</summary><div class="mini-list">${rest.map(c => `<div>${link(c.client_id, c.name)} <span class="small mute">${esc(c.phase.replace(/^\d+\.\s*/, ''))} · ${fmt(c.hours_used)} h</span></div>`).join('')}</div></details>` : ''}`;
+}
+function weekChart(rows, n = 14) {
+  const mon = new Date(t0); mon.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
+  const data = [];
+  for (let i = n - 1; i >= 0; i--) { const s = new Date(mon); s.setDate(mon.getDate() - 7 * i); const e = new Date(s); e.setDate(s.getDate() + 7); const a = iso(s), b = iso(e); data.push({s, t: sumT(rows.filter(h => h.date >= a && h.date < b))}); }
+  const top = Math.ceil(Math.max(10, ...data.map(d => d.t.all)) / 5) * 5;
+  const w = 1200, h = 230, pl = 28, pb = 22, ph = h - pb - 8, bw = (w - pl) / n;
+  let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Billable hours by week for the last ${n} weeks">`;
+  for (let v = 0; v <= top; v += 5) { const y = h - pb - v / top * ph; svg += `<line class="gl" x1="${pl}" x2="${w}" y1="${y}" y2="${y}"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
+  data.forEach((d, i) => { let y = h - pb; const x = pl + i * bw + bw * .18;
+    for (const [k, l, v] of TT) { if (!d.t[k]) continue; const g = d.t[k] / top * ph; y -= g; svg += `<rect x="${x}" y="${y}" width="${bw * .64}" height="${g}" style="fill:var(${v})"><title>Week of ${MON[d.s.getMonth()]} ${d.s.getDate()}: ${l} ${fmt(d.t[k])} h of ${fmt(d.t.all)} h</title></rect>`; }
+    if (d.t.all) svg += `<text x="${x + bw * .32}" y="${y - 4}" text-anchor="middle">${fmt(d.t.all)}</text>`;
+    if ((n - 1 - i) % 2 === 0) svg += `<text x="${x + bw * .32}" y="${h - 6}" text-anchor="middle">${MON[d.s.getMonth()]} ${d.s.getDate()}</text>`; });
+  return svg + '</svg>';
+}
+function overview() {
+  app.innerHTML = `
+    <section aria-label="Calendar"><div class="card calbox"><div class="cal-main"></div><aside class="dayp" aria-live="polite" tabindex="-1" aria-label="Selected day"></aside></div></section>
+    <section><div class="ops"><div class="card mapbox">${mapPanel()}</div><div class="side">${figures()}<div><div class="sec-h"><h2>Needs you</h2><p>Most urgent first.</p></div>${queue()}</div></div></div></section>
+    <section><div class="sec-h"><h2>Hours by week</h2><p>Last 14 weeks, all billable. Hover a bar for the split.</p></div><div class="card pad chart">${weekChart(HOURS)}${keys()}</div></section>
+    <section>${board()}</section>`;
+  bindCal(app);
+  bindMap(app);
+}
+
+/* ---------- all clients ---------- */
+const cf = {q: '', phase: 'active', sort: 'urgency'};
+function clientsView() {
+  const phases = [...new Set(C.map(c => c.phase))].sort();
+  app.innerHTML = `<div class="sec-h"><h2>All clients</h2><p>Click a row to open the client.</p></div>
+    <div class="filters"><input id="fq" type="search" placeholder="Filter by name or business" value="${esc(cf.q)}" aria-label="Filter by name or business">
+    <select id="fp" aria-label="Phase"><option value="active">Active</option><option value="all">All</option>${phases.map(p => `<option>${esc(p)}</option>`).join('')}</select>
+    <select id="fs" aria-label="Sort"><option value="urgency">Needs me first</option><option value="name">Name</option><option value="hours">Hours used</option><option value="contact">Longest since contact</option></select></div>
+    <div class="card scroll"><table><thead><tr><th>Client</th><th>Phase</th><th>Status</th><th style="min-width:180px">Hours (cap ${CAP})</th><th>Last contact</th><th>Next</th><th class="n">Not in Workday</th></tr></thead><tbody id="ct"></tbody></table></div>`;
+  const fill = () => {
+    const L = C.filter(c => cf.phase === 'all' || (cf.phase === 'active' ? c.active : c.phase === cf.phase))
+      .filter(c => !cf.q || (c.name + ' ' + c.business).toLowerCase().includes(cf.q.toLowerCase()));
+    L.sort({urgency: (a, b) => health(b).score - health(a).score, name: (a, b) => a.name.localeCompare(b.name), hours: (a, b) => b.hours_used - a.hours_used, contact: (a, b) => (a.last_contact || '0').localeCompare(b.last_contact || '0')}[cf.sort]);
+    document.getElementById('ct').innerHTML = L.map(c => { const hs = health(c), b = bookingOf(c); return `<tr class="click" data-c="${esc(c.client_id)}"><td>${link(c.client_id, c.name)}<div class="small mute">${esc(c.business)}</div></td><td class="small">${esc(c.phase)}${c.step ? ` · ${esc(c.step)}` : ''}</td><td>${tag(hs.txt, hs.cls)}</td><td>${meter(c)}</td><td class="small" style="white-space:nowrap">${c.last_contact ? `${dlabel(c.last_contact)}<div class="mute">${esc(rel(c.last_contact))}</div>` : '<span class="mute">n/a</span>'}</td><td class="small" style="white-space:nowrap">${b ? `${dlabel(b.date)}${b.start != null ? '<div class="mute">' + clock(b.start) + '</div>' : ''}` : '<span class="mute">Not booked</span>'}</td><td class="n">${c.workday_backlog ? fmt(c.workday_backlog) + ' h' : '<span class="mute">0</span>'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">No clients match.</td></tr>';
+  };
+  document.getElementById('fp').value = cf.phase; document.getElementById('fs').value = cf.sort; fill();
+  document.getElementById('fq').oninput = e => { cf.q = e.target.value; fill(); };
+  document.getElementById('fp').onchange = e => { cf.phase = e.target.value; fill(); };
+  document.getElementById('fs').onchange = e => { cf.sort = e.target.value; fill(); };
+  document.getElementById('ct').onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('tr[data-c]'); if (r) location.hash = '#client-' + r.dataset.c; };
+}
+
+/* ---------- hours ---------- */
+const hf = {cid: '', st: ''};
+function hoursView() {
+  const all = sumT(HOURS), wd = wdSplit(HOURS);
+  const per = C.map(c => [c, sumT(c.hours)]).filter(([, t]) => t.all).sort((a, b) => b[1].all - a[1].all);
+  const intT = sumT(HOURS.filter(isInt));
+  const maxC = Math.max(CAP, ...per.map(([, t]) => t.all));
+  const months = [...new Set(HOURS.map(h => h.date.slice(0, 7)))].sort().reverse();
+  const cell = v => v ? fmt(v) : '';
+  app.innerHTML = `<div class="sec-h"><h2>Hours</h2><p>${hh(all.all)} logged, all billable: client work plus SBAIC internal time.</p></div>
+    <section class="figs" style="margin-bottom:16px">${TT.map(([k, l, v]) => `<div class="card fig"><span class="lab"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${v});margin-right:6px"></span>${l}</span><span class="big tnum">${fmt(all[k])}<small>h · ${Math.round(all[k] / (all.all || 1) * 100)}%</small></span></div>`).join('')}</section>
+    <section><div class="cols">
+      <div><div class="sec-h"><h3>By client</h3><p>The tick marks the ${CAP} h cap.</p></div><div class="card pad">${per.map(([c, t]) => `<div class="hbar"><span>${link(c.client_id, c.name)}</span><div class="meter"><div class="stack" style="width:${t.all / maxC * 100}%">${TT.slice(0, 3).map(([k, l, v]) => t[k] ? `<i style="width:${t[k] / t.all * 100}%;background:var(${v})" title="${l} ${fmt(t[k])} h"></i>` : '').join('')}</div><span class="cap" style="left:${CAP / maxC * 100}%"></span></div><span class="tnum small" style="text-align:right">${fmt(t.all)} h</span></div>`).join('')}
+        <div class="hbar"><span class="mute">SBAIC internal</span><span class="small mute">Not tied to one client</span><span class="tnum small" style="text-align:right">${fmt(intT.all)} h</span></div>${keys(['eng', 'prep', 'adm'])}</div></div>
+      <div><div class="sec-h"><h3>Workday and Zoho</h3><p>By the month the work was done.</p></div><div class="card scroll"><table><thead><tr><th>Month</th><th class="n">Logged</th><th class="n">Entered</th><th class="n">Saved</th><th class="n">Not entered</th><th class="n">Not in Zoho</th></tr></thead><tbody>
+        ${months.map(m => { const R = HOURS.filter(h => h.date.startsWith(m)), w = wdSplit(R); const z = R.filter(h => !isInt(h) && h.zoho !== 'yes').reduce((a, h) => a + num(h.hours), 0); const [y, mm] = m.split('-');
+          return `<tr><td>${MON[+mm - 1]} ${y}</td><td class="n">${fmt(w.yes + w.saved + w.no)}</td><td class="n st-yes">${cell(w.yes)}</td><td class="n st-saved">${cell(w.saved)}</td><td class="n st-no"><b>${cell(w.no)}</b></td><td class="n">${cell(z)}</td></tr>`; }).join('')}
+        <tr><td><b>Total</b></td><td class="n"><b>${fmt(all.all)}</b></td><td class="n st-yes">${fmt(wd.yes)}</td><td class="n st-saved">${fmt(wd.saved)}</td><td class="n st-no"><b>${fmt(wd.no)}</b></td><td class="n">${fmt(HOURS.filter(h => !isInt(h) && h.zoho !== 'yes').reduce((a, h) => a + num(h.hours), 0))}</td></tr></tbody></table></div></div>
+    </div></section>
+    <section><div class="sec-h"><h3>Every entry</h3></div>
+      <div class="filters"><select id="hc" aria-label="Client"><option value="">All clients</option><option value="admin">SBAIC internal</option>${C.filter(c => c.hours.length).map(c => `<option value="${esc(c.client_id)}">${esc(c.name)}</option>`).join('')}</select>
+      <select id="hs" aria-label="Workday status"><option value="">Any Workday status</option><option value="no">Not entered</option><option value="saved">Saved, not submitted</option><option value="yes">Entered</option></select><span class="small mute" id="hn" style="align-self:center"></span></div>
+      <div class="card scroll"><table><thead><tr><th>Date</th><th>Client</th><th>Activity</th><th class="n">Hours</th><th class="n">Meet</th><th class="n">Prep</th><th class="n">Follow-up</th><th>Workday</th><th>Zoho</th></tr></thead><tbody id="ht"></tbody></table></div></section>`;
+  const fill = () => {
+    const R = HOURS.filter(h => (!hf.cid || (hf.cid === 'admin' ? isInt(h) : h.client_id === hf.cid)) && (!hf.st || wdOf(h) === hf.st)).sort((a, b) => b.date.localeCompare(a.date));
+    document.getElementById('hn').textContent = `${R.length} entries, ${hh(R.reduce((a, h) => a + num(h.hours), 0))}`;
+    document.getElementById('ht').innerHTML = R.map(h => { const t = typeOf(h); return `<tr><td class="small tnum" style="white-space:nowrap">${dlabel(h.date)}<div class="mute">${h.date.slice(0, 4)}</div></td><td class="small">${isInt(h) ? '<span class="mute">SBAIC internal</span>' : link(h.client_id, h.client)}</td><td class="small">${esc(h.activity)}${h.note ? `<div class="mute">${esc(h.note)}</div>` : ''}</td><td class="n"><b>${fmt(num(h.hours))}</b></td><td class="n">${cell(t.eng)}</td><td class="n">${cell(t.prep)}</td><td class="n">${t.adm ? fmt(t.adm) : t.int ? `<span class="mute">${fmt(t.int)} int.</span>` : ''}</td><td class="small st-${wdOf(h)}" style="white-space:nowrap">${WD[wdOf(h)]}</td><td class="small">${isInt(h) ? '' : h.zoho === 'yes' ? '<span class="st-yes">Yes</span>' : '<span class="mute">No</span>'}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">No entries match.</td></tr>';
+  };
+  const hc = document.getElementById('hc'), hs = document.getElementById('hs'); hc.value = hf.cid; hs.value = hf.st; fill();
+  hc.onchange = e => { hf.cid = e.target.value; fill(); }; hs.onchange = e => { hf.st = e.target.value; fill(); };
+}
+
+/* ---------- one client ---------- */
+const CT = [['overview', 'Overview'], ['next', 'Next steps'], ['history', 'History'], ['hours', 'Hours'], ['card', 'Client card']];
+function clientView(cid, tab) {
+  const c = byId[cid]; if (!c) { app.innerHTML = `<p class="empty">No client ${esc(cid)}. <a href="#">Back to the overview</a></p>`; return; }
+  tab = CT.some(t => t[0] === tab) ? tab : 'overview';
+  const hs = health(c), b = bookingOf(c), fut = futureOf(c);
+  const open = fileLink(c.card_href, 'Open CLIENT.md');
+  app.innerHTML = `<a class="crumb" href="#">‹ Overview</a>
+    ${dossier(c, hs, open)}
+    <div class="figs">
+      <div class="card fig"><span class="lab">Hours used</span>${meter(c)}${keys(['eng', 'prep', 'adm'])}</div>
+      <div class="card fig"><span class="lab">Meetings held</span><span class="big tnum">${c.sessions_held}</span><span class="small mute">${c.last_session ? 'Last on ' + dlabel(c.last_session) : 'None yet'}${c.sessions.length > c.sessions_held ? ` · ${c.sessions.length - c.sessions_held} no-show` : ''}</span>${(c.unlogged_recordings || []).length ? `<span class="small" style="color:var(--amb)">${c.unlogged_recordings.length} recording${c.unlogged_recordings.length === 1 ? '' : 's'} not logged</span>${actBtn(c.client_id, c.unlogged_recordings[c.unlogged_recordings.length - 1], 'Log ' + dlabel(c.unlogged_recordings[c.unlogged_recordings.length - 1].date))}` : ''}</div>
+      <div class="card fig"><span class="lab">Next session</span><span class="big" style="font-size:20px">${fut ? (fut.date === today ? 'Today' : dlabel(fut.date)) : b ? 'Confirm ' + dlabel(b.date) : 'Not booked'}</span><span class="small mute">${fut ? (fut.start != null ? clock(fut.start) + ', ' : '') + esc(rel(fut.date)) : b ? 'No session logged for it' : ''}</span>${!fut && b ? actBtn(c.client_id) : ''}</div>
+      <div class="card fig"><span class="lab">Not yet in Workday</span><span class="big tnum" style="${c.workday_backlog ? 'color:var(--red)' : ''}">${fmt(c.workday_backlog)}<small>h</small></span><span class="small mute">Zoho is missing ${fmt(c.zoho_backlog)} h</span></div>
+    </div>
+    ${c.card_mismatch ? `<p class="small" style="color:var(--amb);margin:0 0 12px">${esc(c.card_mismatch)}. The ledger is the record; ask Claude to update the card.</p>` : ''}
+    ${true ? `<div class="wfrow" aria-label="Workflows for ${esc(c.name)}"><span class="lab">Run with Claude</span>${wfBtn('client', c.client_id, 'Prep next session', 'prep')}${wfBtn('client', c.client_id, 'Draft check-in email', 'check-in')}${confirmOf(c) || (c.unlogged_recordings || []).length || !c.active ? wfBtn('process-session', c.client_id, 'Process latest meeting') : ''}
+      <details class="morel inline"><summary>More</summary><div class="menu">${wfBtn('client', c.client_id, 'Drift check', 'drift')}${c.sessions_held ? '' : wfBtn('pre-discovery', c.client_id, 'Pre-discovery brief')}${wfBtn('wrap-up', c.client_id, 'Wrap-up')}${wfBtn('final-report', c.client_id, 'Final report')}</div></details></div>` : ''}
+    <div class="ctabs" role="tablist" aria-label="Client sections">${CT.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div role="tabpanel" aria-labelledby="tab-${tab}">${{overview: cOverview, next: cNext, history: cHistory, hours: cHours, card: cCard}[tab](c)}</div>`;
+  const tl = app.querySelector('.ctabs');
+  tl.onclick = e => { const btn = e.target.closest('[data-tab]'); if (btn) location.hash = `#client-${cid}/${btn.dataset.tab}`; };
+  tl.onkeydown = e => { const i = CT.findIndex(x => x[0] === tab); const n = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (n) { focusTab = true; location.hash = `#client-${cid}/${CT[(i + n + CT.length) % CT.length][0]}`; } };
+  if (focusTab) { focusTab = false; const t = document.getElementById('tab-' + tab); t && t.focus(); }
+}
+let focusTab = false;
+function cOverview(c) {
+  const where = c.card.find(s => /^where things stand/i.test(s.title));
+  const who = c.card.find(s => /^who they are/i.test(s.title));
+  const recent = EVENTS.filter(e => e.cid === c.client_id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+  return `<div class="two"><div class="card pad">${where ? `<h3 style="margin-bottom:8px">Where things stand</h3>${md(where.md)}` : who ? `<h3 style="margin-bottom:8px">Who they are</h3>${md(who.md)}` : c.summary ? `<p>${esc(c.summary)}</p>` : '<p class="empty">No summary on the client card yet.</p>'}</div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card pad"><dl class="kv">${c.waiting_on ? `<dt>Open item</dt><dd>${esc(c.waiting_on)}</dd>` : ''}${c.status_note ? `<dt>Note</dt><dd>${esc(c.status_note)}</dd>` : ''}<dt>Email</dt><dd class="small" style="word-break:break-all">${esc(c.emails.split(';').join(', ')) || '<span class="mute">n/a</span>'}</dd>${c.flags.length ? `<dt>Flags</dt><dd>${c.flags.map(f => tag(f, /over|passed/.test(f) ? 'red' : 'amb')).join(' ')}</dd>` : ''}</dl></div>
+      <div class="card pad"><h3 style="margin-bottom:10px">Recent and upcoming</h3>${recent.length ? `<ul class="tl">${recent.map(e => `<li class="${{booked: 'fut', noshow: 'ns', confirm: 'cf'}[e.kind] || ''}"><div class="when">${dlong(e.date)}${e.start != null ? ', ' + clock(e.start) : ''}</div><div>${esc(e.title)} ${tag(KIND[e.kind], KCLS[e.kind])}</div></li>`).join('')}</ul><p class="small" style="margin:10px 0 0"><a href="#client-${esc(c.client_id)}/history">Full history</a></p>` : '<p class="empty">No sessions yet.</p>'}</div>
+    </div></div>`;
+}
+function cNext(c) {
+  if (!c.next_steps.length) return '<p class="empty">No next steps written yet. They fill in after the next processed session.</p>';
+  return `<div class="card">${c.next_steps.map((n, i) => `<details class="sec" ${i === 0 ? 'open' : ''} style="${i === 0 ? 'border-top:0' : ''}"><summary>${esc(n.title)} <span class="small mute" style="font-weight:400">updated ${dlabel(n.updated)}</span> ${n.stale ? tag('older than the last session', 'amb') : ''}</summary><div>${md(n.md)}${n.href && D.links ? `<p class="small">${fileLink(n.href, 'Open the file')}</p>` : ''}</div></details>`).join('')}</div>`;
+}
+function cHistory(c) {
+  const sBy = Object.fromEntries(c.sessions.map(s => [s.date, s])), items = [], seen = new Set();
+  for (const m of c.meetings) { seen.add(m.date); items.push({date: m.date, m, s: sBy[m.date]}); }
+  for (const s of c.sessions) if (!seen.has(s.date)) items.push({date: s.date, s});
+  const b = bookingOf(c); if (b && !sBy[b.date]) items.push({date: b.date, fut: b});
+  items.sort((a, z) => z.date.localeCompare(a.date));
+  if (!items.length) return '<p class="empty">No meetings yet.</p>';
+  return `<div class="card pad"><ul class="tl">${items.map(x => { const hr = c.hours.filter(h => h.date === x.date), tt = sumT(hr), tm = hr.map(h => timeIn(h.note)).find(Boolean);
+    if (x.fut) { const past = x.date < today; return `<li class="${past ? 'cf' : 'fut'}"><div class="when">${dlong(x.date)}${x.fut.start != null ? ', ' + clock(x.fut.start) : ''} · ${esc(rel(x.date))}</div><div><b>${esc(x.fut.label)}</b> ${past ? tag('Date passed, confirm', 'amb') : tag('Booked', 'acc')}</div></li>`; }
+    const ns = x.s && x.s.no_show === 'yes', mins = (x.s && x.s.actual_min) || (x.m && x.m.minutes);
+    return `<li class="${ns ? 'ns' : ''}"><div class="when">${x.date ? dlong(x.date) : 'Date not recorded'}${tm ? ', ' + clock(tm.start) : ''}${mins ? ` · ${mins} min` : ''}${hr.length ? ` · billed ${hh(tt.all)}` : ''}</div>
+      <div><b>${esc(x.s ? x.s.session : x.m.name.replace(/_/g, ' '))}</b> ${ns ? tag('No-show', 'red') : ''} ${x.m && !x.m.has_source ? tag('no transcript', 'amb') : ''} ${x.m && !x.m.briefs.length ? tag('no brief', 'amb') : ''} ${!x.s ? tag('hours not logged', 'amb') : ''} ${x.s && !x.m ? tag('no meeting folder') : ''}</div>
+      ${x.s && x.s.note ? `<div class="small mute">${esc(x.s.note)}</div>` : ''}
+      ${x.m && x.m.brief_md ? `<details><summary>Read the brief</summary>${md(x.m.brief_md)}</details>` : ''}
+      ${x.m && x.m.briefs.length && D.links ? `<div class="small">${x.m.briefs.map(f => fileLink(f.href, f.name)).join(' · ')}</div>` : ''}</li>`; }).join('')}</ul></div>`;
+}
+function cHours(c) {
+  if (!c.hours.length) return '<p class="empty">No hours logged.</p>';
+  const t = sumT(c.hours), cell = v => num(v) ? fmt(num(v)) : '';
+  return `<div class="figs" style="margin-bottom:12px">${TT.slice(0, 3).map(([k, l, v]) => `<div class="card fig"><span class="lab"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${v});margin-right:6px"></span>${l}</span><span class="big tnum">${fmt(t[k])}<small>h</small></span></div>`).join('')}<div class="card fig"><span class="lab">Total billed</span><span class="big tnum">${fmt(t.all)}<small>of ${CAP} h</small></span></div></div>
+   <div class="card scroll"><table><thead><tr><th>Date</th><th>Activity</th><th class="n">Hours</th><th class="n">Meet</th><th class="n">Prep</th><th class="n">Follow-up</th><th>Workday</th><th>Zoho</th></tr></thead><tbody>
+   ${c.hours.map(h => `<tr><td class="small tnum" style="white-space:nowrap">${dlabel(h.date)}<div class="mute">${h.date.slice(0, 4)}</div></td><td class="small">${esc(h.activity)}${h.note ? `<div class="mute">${esc(h.note)}</div>` : ''}</td><td class="n"><b>${fmt(num(h.hours))}</b></td><td class="n">${cell(h.engagement)}</td><td class="n">${cell(h.prep)}</td><td class="n">${cell(h.admin)}</td><td class="small st-${wdOf(h)}" style="white-space:nowrap">${WD[wdOf(h)]}</td><td class="small">${h.zoho === 'yes' ? '<span class="st-yes">Yes</span>' : '<span class="mute">No</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function cCard(c) {
+  if (!c.card.length) return '<p class="empty">The client card is still the blank template.</p>';
+  return `<div class="card">${c.card.map((s, i) => `<details class="sec" ${i === 0 ? 'open' : ''} style="${i === 0 ? 'border-top:0' : ''}"><summary>${esc(s.title)}</summary><div>${md(s.md)}</div></details>`).join('')}</div>`;
+}
+
+
+/* ---------- map, avatars, dossier ---------- */
+const initials = n => (n || '?').split(/[\s&]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const photoSrc = c => /^data:image\/(jpeg|png);base64,/.test(c.photo || '') ? c.photo : (D.links && c.photo && !LIVE ? encodeURI((D.link_base || '') + c.photo) : '');
+const avatar = (c, cls = 'av') => `<span class="${cls}" aria-hidden="true">${photoSrc(c) ? `<img src="${esc(photoSrc(c))}" alt="" loading="lazy">` : esc(initials(c.name))}</span>`;
+const industryOf = c => { const w = c.card.find(s => /^where things stand/i.test(s.title)); const m = w && /\*\*Industry:\*\*\s*([^\n]+)/.exec(w.md); return m ? m[1].trim() : ''; };
+const proj = (lat, lon) => [(lon - WI.lon0) * WI.co * WI.k, (WI.lat1 - lat) * WI.k];
+const HC = {red: 'var(--red)', amb: 'var(--amb)', grn: 'var(--grn)', '': 'var(--faint)'};
+function mapPanel() {
+  const pts = C.filter(c => c.location), seen = {};
+  const [x0, y0] = [8, 4], W = 445, H = 525;
+  let g = '';
+  for (let lon = -92; lon <= -87; lon++) { const [x] = proj(45, lon); g += `<line class="grat" x1="${x}" x2="${x}" y1="0" y2="${H}"/><text class="gtx" x="${x + 2}" y="${H - 4}">${-lon}°W</text>`; }
+  for (let lat = 43; lat <= 47; lat++) { const [, y] = proj(lat, -90); g += `<line class="grat" x1="0" x2="${W}" y1="${y}" y2="${y}"/><text class="gtx" x="2" y="${y - 2}">${lat}°N</text>`; }
+  const [cx, cy] = proj(44.6, -89.9);
+  const groups = {};
+  for (const c of pts) { const k = c.location.lat.toFixed(3) + ',' + c.location.lon.toFixed(3); (groups[k] ||= []).push(c); }
+  const rank = c => health(c).score;
+  const mk = Object.values(groups).map(gr => { gr.sort((a, b) => rank(b) - rank(a)); const c = gr[0], hs = health(c); const [x, y] = proj(c.location.lat, c.location.lon); const col = HC[hs.cls] ?? HC['']; const big = gr.some(z => z.active);
+    const names = gr.map(z => firstName(z.client_id).toUpperCase()).join(' · ');
+    return `<g class="mk" data-c="${gr.map(z => esc(z.client_id)).join(' ')}" tabindex="0" role="link" aria-label="${esc(gr.map(z => `${z.name}, ${z.location.place}, ${health(z).txt}`).join('; '))}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+      ${big ? `<circle class="ring" r="6" style="stroke:${col};animation-delay:${(x % 9 / 4).toFixed(2)}s"/>` : ''}<circle class="core" r="${big ? 4.5 : 3}" style="fill:${col}"/>
+      ${gr.length > 1 ? `<text x="-5" y="-8" style="font-size:8px;fill:var(--acc)">×${gr.length}</text>` : ''}<text x="8" y="3.5">${esc(names)}</text></g>`; }).join('');
+  const un = C.filter(c => !c.location);
+  return `<div class="maphead"><h2>Area of operations // Wisconsin</h2><span class="meta">${pts.length} PLOTTED · ${un.length} NO LOCATION · CITY LEVEL</span></div>
+   <div class="mapwrap"><svg viewBox="${-x0} ${-y0} ${W} ${H}" role="img" aria-label="Map of Wisconsin with a marker for each client location">
+    <defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="0" style="stop-color:rgb(var(--acc-rgb) / .18)"/><stop offset="1" style="stop-color:rgb(var(--acc-rgb) / 0)"/></radialGradient>
+      <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:rgb(var(--acc-rgb) / 0)"/><stop offset="1" style="stop-color:rgb(var(--acc-rgb) / .28)"/></linearGradient></defs>
+    ${g}<circle cx="${cx}" cy="${cy}" r="230" fill="url(#rg)"/>
+    ${[70, 140, 210].map(r => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" style="stroke:rgb(var(--tint-rgb) / .10)" stroke-dasharray="3 5"/>`).join('')}
+    <path class="cty-glow" d="${WI.counties}"/><path class="cty" d="${WI.counties}"/>
+    <g class="sweep" style="transform-box:view-box;transform-origin:${cx}px ${cy}px"><path d="M${cx},${cy} L${cx + 240},${cy} A240,240 0 0,0 ${cx + 240 * Math.cos(-0.5)},${cy + 240 * Math.sin(-0.5)} Z" fill="url(#sw)"/></g>
+    ${mk}</svg></div>
+   ${un.length ? `<div class="unplot">NO LOCATION ON FILE: ${un.map(c => link(c.client_id, firstName(c.client_id))).join(' · ')}</div>` : ''}`;
+}
+function mkPop(c) {
+  const hs = health(c), b = futureOf(c), L = c.location;
+  return `<div style="display:flex;gap:10px;align-items:center">${avatar(c)}<div><h4>${esc(c.name)}</h4><div class="mute small">${esc(c.business)}</div></div></div>
+   <div class="row small"><span class="tnum">${esc(L.place)}</span>${tag(hs.txt, hs.cls)}</div>
+   ${L.confidence !== 'stated' ? `<div class="small" style="color:var(--amb)">Approximate: ${esc(L.source)}</div>` : ''}
+   <div class="row small mute"><span>${fmt(c.hours_used)} of ${CAP} h</span><span>${b ? 'Next ' + dlabel(b.date) : 'Not booked'}</span></div>`;
+}
+function bindMap(root) {
+  const svg = root.querySelector('.mapwrap'); if (!svg) return;
+  svg.addEventListener('mouseover', e => { const m = e.target.closest('.mk'); if (m && m !== popFor) showPop(m, m.dataset.c.split(' ').map(id => mkPop(byId[id])).join('<hr>')); });
+  svg.addEventListener('mouseout', e => { const m = e.target.closest('.mk'); if (m && !m.contains(e.relatedTarget)) hidePop(); });
+  svg.addEventListener('focusin', e => { const m = e.target.closest('.mk'); if (m) showPop(m, m.dataset.c.split(' ').map(id => mkPop(byId[id])).join('<hr>')); });
+  svg.addEventListener('focusout', hidePop);
+  svg.addEventListener('click', e => { const m = e.target.closest('.mk'); if (m) location.hash = '#client-' + m.dataset.c.split(' ')[0]; });
+  svg.addEventListener('keydown', e => { const m = e.target.closest('.mk'); if (m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); location.hash = '#client-' + m.dataset.c.split(' ')[0]; } });
+}
+function dossier(c, hs, open) {
+  const L = c.location, ind = industryOf(c), first = c.sessions.length ? c.sessions.map(s => s.date).sort()[0] : '';
+  const n = parseInt(c.client_id, 10) || 7;
+  return `<div class="card dossier"><div class="ph">${photoSrc(c) ? `<img src="${esc(photoSrc(c))}" alt="${esc(c.name)}">` : esc(initials(c.name))}</div>
+    <div><div class="id">CLIENT // SBAIC-${esc(c.client_id)}</div><h1>${esc(c.name)}</h1><div class="biz">${esc(c.business)}</div>
+      <div class="tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${tag(hs.txt, hs.cls)}${tag(c.phase + (c.step ? ' · step ' + c.step : ''))}${open}</div>
+      <dl>${ind ? `<div><dt>Industry</dt><dd>${esc(ind)}</dd></div>` : ''}
+        <div><dt>Location</dt><dd>${L ? esc(L.place) + (L.confidence !== 'stated' ? ' <span class="small" style="color:var(--amb)">(approx.)</span>' : '') : '<span class="mute">Not on file</span>'}</dd></div>
+        <div><dt>Email</dt><dd class="small">${esc(c.emails.split(';').join(', ')) || '<span class="mute">n/a</span>'}</dd></div>
+        <div><dt>Client since</dt><dd>${first ? dlabel(first) + ', ' + first.slice(0, 4) : '<span class="mute">No session yet</span>'}</dd></div>
+        <div><dt>Last contact</dt><dd>${c.last_contact ? esc(rel(c.last_contact)) : '<span class="mute">Not recorded</span>'}</dd></div></dl>
+      <div class="code" style="--a:${2 + n % 3}px;--b:${5 + n % 4}px"></div></div></div>`;
+}
+
+/* ---------- router ---------- */
+let lastView = '';
+function route() {
+  hidePop();
+  const h = decodeURIComponent(location.hash.slice(1));
+  let v = 'overview', key = h.split('/')[0];
+  if (h.startsWith('client-')) { const [cid, tab] = h.slice(7).split('/'); clientView(cid, tab); v = 'clients'; }
+  else if (h === 'clients') { clientsView(); v = 'clients'; }
+  else if (h === 'hours') { hoursView(); v = 'hours'; }
+  else if (h === 'review') { DESK.reviewView(app); v = 'review'; }
+  else if (h === 'run') { DESK.runView(app); v = 'run'; }
+  else overview();
+  document.querySelectorAll('nav.tabs a').forEach(a => a.dataset.v === v && !h.startsWith('client-') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (key !== lastView) scrollTo(0, 0);
+  lastView = key;
+  DESK.primaryFor(h.startsWith('client-') ? 'client' : v, h);
+}
+if (D) {
+  document.getElementById('brand').innerHTML = `<b>${esc(D.org || 'SBAIC')}</b> // Client Ops`;
+  const clk = document.getElementById('clock');
+  const tick = () => { const n = new Date(); clk.textContent = n.toLocaleTimeString('en-US', {hour12: false}) + ' ' + (n.toLocaleTimeString('en-US', {timeZoneName: 'short'}).split(' ').pop()) + ' · ' + n.toLocaleDateString('en-US', {weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'}).toUpperCase(); };
+  tick(); setInterval(tick, 1000);
+  const gm = /(\d\d):(\d\d)$/.exec(D.generated);
+  const asof = document.getElementById('asof');
+  asof.textContent = `Data as of ${dlabel(D.generated)}${gm ? ', ' + ampm(+gm[1], +gm[2]) : ''}`;
+  const gd = new Date(D.generated.replace(' ', 'T')), age = (Date.now() - gd) / 36e5;
+  if (age > 12 && age < 24 * 60) asof.insertAdjacentHTML('beforeend', ` <span class="stale" title="Rerun /sbaic:dashboard to refresh">${age < 48 ? Math.round(age) + ' h old' : Math.round(age / 24) + ' days old'}</span>`);
+  document.getElementById('foot').textContent = `Built from your ledger, client cards and meeting folders${D.consultant ? ' for ' + D.consultant : ''}. Rerun /sbaic:dashboard after logging to refresh.`;
+  document.getElementById('clist').innerHTML = C.map(c => `<option value="${esc(c.name)}">${esc(c.business)}</option>`).join('');
+  const q = document.getElementById('q');
+  q.addEventListener('change', () => { const s = q.value.trim().toLowerCase(); if (!s) return; const c = C.find(x => x.name.toLowerCase() === s) || C.find(x => (x.name + ' ' + x.business).toLowerCase().includes(s)); if (c) { location.hash = '#client-' + c.client_id; q.value = ''; q.blur(); } });
+  DESK.bind({C, byId, EVENTS, bookingOf, esc, dlabel, route, LIVE, D, today});
+  document.querySelector('nav.tabs').insertAdjacentHTML('beforeend', '<a href="#run" data-v="run">Workflows</a>');
+  if (D.last_autorun) asof.insertAdjacentHTML('beforeend', ` <span class="small" title="The after-meeting sweep">· auto-run ${esc(dlabel(D.last_autorun.slice(0, 10)))} ${esc(D.last_autorun.slice(11))}</span>`);
+  if (LIVE) document.getElementById('foot').textContent = `Live from ${D.root || 'your SBAIC folder'}. Changes you stage wait in Review until you apply them.`;
+  addEventListener('hashchange', route);
+  const skin = document.getElementById('skin');
+  skin.value = document.documentElement.dataset.skin || 'tactical';
+  skin.onchange = () => { const k = skin.value; if (k === 'tactical') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = k; try { localStorage.setItem('sbaic.skin', k); } catch (e) {} route(); };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-seeall]'); if (!b) return; const open = b.getAttribute('aria-expanded') !== 'true';
+    b.previousElementSibling.querySelectorAll('li.xtra').forEach(li => li.hidden = !open); b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Show fewer' : `See all ${b.previousElementSibling.children.length}`; });
+  route();
+  // left open past midnight: redraw for the new day
+  const endedSig = () => C.map(c => over(bkOf(c)) ? 1 : 0).join('');
+  const sig0 = endedSig();
+  setInterval(() => { if ((iso(new Date()) !== today || endedSig() !== sig0) && !document.querySelector('dialog[open]') && !DESK.busy()) location.reload(); }, 60000);
+}
+}
+</script>
+<script>
+/* Client Desk desktop app: live files, staged actions, review. Only active in the
+   Claude desktop app with full access; everywhere else the page is a read-only snapshot. */
+const DESK = (() => {
+  let desk = null, root = '', script = '', py = null, ctx = null, note = '', warn = false, live = false, plat = '', home = '';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  /* Why the desk is or isn't live: one record, shown in the setup card, the dialogs and .sbaic/desk_diag.json */
+  const S = {mode: 'starting', install: '', steps: [], diag: {}};
+  const step = (key, label, ok, detail, fix) => { const i = S.steps.findIndex(x => x.key === key); const v = {key, label, ok, detail, fix: fix || ''}; if (i >= 0) S.steps[i] = v; else S.steps.push(v); };
+  const setStatus = m => { const el = document.getElementById('setupmsg'); if (el) el.textContent = m; };
+  const ls = {get: (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
+  const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const P = (...a) => a.join('/').replace(/\\/g, '/').replace(/\/+/g, '/');
+  const run = (cmd, args, cwd, onData, o = {}) => new Promise(res => {
+    let out = '', err = '', done = false, tm = 0; const fin = r => { if (!done) { done = true; clearTimeout(tm); res(r); } };
+    let p; try { p = desk.childProcess.spawn(cmd, args, cwd ? {cwd} : {}); } catch (e) { return fin({code: -1, out, err: String(e && e.message || e)}); }
+    if (o.hold) o.hold.p = p;
+    if (o.timeout) tm = setTimeout(() => { p.kill().catch(() => {}); fin({code: -2, out, err: err + `\nNo answer after ${o.timeout / 1000} s.`}); }, o.timeout);
+    p.stdout.on('data', d => { out += d; onData && onData(String(d)); }); p.stderr.on('data', d => { err += d; onData && onData(String(d)); });
+    p.on('error', e => fin({code: -1, out, err: String(e && e.message || e)}));
+    p.on('exit', code => setTimeout(() => fin({code, out, err}), 50));
+  });
+  /* Python: the launcher, PATH, `where`, then the usual install folders. The Microsoft Store alias is skipped. */
+  async function findPython() {
+    const tried = []; S.diag.python_tried = tried;
+    const test = async (cmd, pre) => {
+      const r = await run(cmd, [...pre, '--version'], '', null, {timeout: 15000});
+      const line = (((r.out || '') + (r.err || '')).trim().split(/\r?\n/)[0] || '').slice(0, 160);
+      tried.push({cmd: [cmd, ...pre].join(' '), code: r.code, out: line});
+      return r.code === 0 && /Python 3\.\d+/.test(line) ? line : '';
+    };
+    const cands = []; try { const sv = ls.get('sbaic.py', ''); if (sv) cands.push(JSON.parse(sv)); } catch (e) {}
+    cands.push(['py', ['-3']], ['python', []], ['python3', []]);
+    if (plat === 'win32') {
+      try { const r = await desk.childProcess.exec('where python py', {timeout: 10000});
+        for (const l of (r.stdout || '').split(/\r?\n/)) { const f = l.trim(); if (f && !/WindowsApps/i.test(f)) cands.push([f.replace(/\\/g, '/'), /py\.exe$/i.test(f) ? ['-3'] : []]); }
+      } catch (e) { tried.push({cmd: 'where python py', code: -1, out: String(e && e.message || e).slice(0, 160)}); }
+      for (const base of [P(home, 'AppData', 'Local', 'Programs', 'Python'), 'C:/Program Files', 'C:/']) {
+        let ents = []; try { ents = await desk.fs.readdir(base); } catch (e) { continue; }
+        ents.filter(e => e.isDirectory && /^Python3\d+$/i.test(e.name)).map(e => e.name).sort((a, b) => b.localeCompare(a, undefined, {numeric: true}))
+          .forEach(n => cands.push([P(base, n, 'python.exe'), []]));
+      }
+    }
+    const seen = new Set();
+    for (const [cmd, pre] of cands) {
+      const k = cmd + ' ' + pre.join(' '); if (seen.has(k)) continue; seen.add(k);
+      const v = await test(cmd, pre); if (v) { ls.set('sbaic.py', JSON.stringify([cmd, pre])); return {cmd, pre, version: v}; }
+    }
+    return null;
+  }
+  const sbaic = (args, onData, o) => run(py.cmd, [...py.pre, script, '--root', root, ...args], root, onData, o);
+  const csv = v => /[",\n]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  async function log(a, status, detail) {
+    const f = P(root, 'ledger', 'actions.csv');
+    try {
+      if (!await desk.fs.exists(f)) await desk.fs.writeFile(f, 'time,action,client_id,summary,status,detail\n', 'utf8');
+      await desk.fs.appendFile(f, [new Date().toISOString(), a.kind, a.client_id, a.summary, status, detail || ''].map(csv).join(',') + '\n', 'utf8');
+    } catch (e) {}
+  }
+  const SD = () => P(root, 'ledger', '_staged');
+  async function staged() {
+    let ents = []; try { ents = await desk.fs.readdir(SD()); } catch (e) { return []; }
+    const out = [];
+    for (const e of ents) if (e.isFile && e.name.endsWith('.json')) { try { out.push(JSON.parse(await desk.fs.readFile(P(SD(), e.name), 'utf8'))); } catch (x) {} }
+    return out.sort((a, b) => a.id.localeCompare(b.id));
+  }
+  async function stage(a) {
+    a.id = new Date().toISOString().replace(/[:.]/g, '-') + '_' + a.client_id + '_' + a.kind; a.created = new Date().toISOString();
+    await desk.fs.mkdir(SD(), {recursive: true});
+    await desk.fs.writeFile(P(SD(), a.id + '.json'), JSON.stringify(a, null, 2), 'utf8');
+    await log(a, 'staged'); await count(); ctx.route();
+  }
+  async function moveTo(a, sub) { await desk.fs.mkdir(P(SD(), sub), {recursive: true}); await desk.fs.rename(P(SD(), a.id + '.json'), P(SD(), sub, a.id + '.json')); }
+  async function apply(a) {
+    for (const cmd of a.commands) {
+      const r = await sbaic(cmd);
+      if (r.code !== 0) { await log(a, 'failed', (r.err || r.out).trim().slice(0, 300)); return (r.err || r.out || 'The command failed.').trim(); }
+    }
+    await moveTo(a, '_done'); await log(a, 'applied');
+    if (a.then) startWorkflow(a.then.wf, a.then.args, a.then.title);
+    return '';
+  }
+  async function count() {
+    const n = (await staged()).length, b = document.getElementById('rvbtn');
+    if (b) b.innerHTML = 'Review' + (n ? `<span class="n">${n}</span>` : '');
+  }
+
+  /* ----- start: decide live or snapshot, and record why ----- */
+  async function permState() { try { return await desk.permissions.state('full-access'); } catch (e) { S.diag.perm_err = String(e && e.message || e); return 'unavailable'; } }
+  async function writeDiag() {
+    if (!root || !desk || !desk.fs) return;
+    try { await desk.fs.mkdir(P(root, '.sbaic'), {recursive: true});
+      await desk.fs.writeFile(P(root, '.sbaic', 'desk_diag.json'), JSON.stringify({...S.diag, mode: S.mode, live, steps: S.steps}, null, 2), 'utf8'); } catch (e) {}
+  }
+  async function start(d, waited) {
+    desk = d; S.steps = []; live = false;
+    S.diag = {at: new Date().toISOString(), desktop_answer_ms: waited, has_desktop: !!d, has_fs: !!(d && d.fs), visible: document.visibilityState, ua: navigator.userAgent.slice(0, 160)};
+    if (!d) { S.mode = 'browser';
+      step('app', 'Client Desk app', false, 'This copy cannot reach your PC.', 'Open Client Desk from the Start menu. Not installed yet? Open this page in the Claude desktop app and choose Install as app.'); return null; }
+    try { plat = await d.os.platform(); } catch (e) {}
+    S.diag.platform = plat;
+    if (!d.fs) {
+      let st = 'unavailable'; try { st = await d.install.state(); } catch (e) {}
+      S.install = S.diag.install = st; S.mode = 'browser';
+      step('app', 'Client Desk app', false,
+        st === 'installed' ? 'It is installed on this PC, but this is the read-only copy inside Claude or a browser.' : st === 'available' ? 'Not installed on this PC yet.' : 'Desktop apps are not available in this view.',
+        st === 'installed' ? 'Open Client Desk from the Start menu or the taskbar. That window is the live one.' : st === 'available' ? 'Press Install as app, then open Client Desk.' : 'Open this page in the Claude desktop app on your PC.');
+      return null;
+    }
+    step('app', 'Client Desk app', true, 'Running in the app' + (plat === 'win32' ? ' on Windows' : plat === 'darwin' ? ' on macOS' : ''));
+    setStatus('Checking file access…');
+    let st = await permState(), tries = 0; S.diag.perm_first = st;
+    while (st === 'unavailable' && tries < 8) { setStatus(`Waiting for the Claude app to confirm access (${tries + 1} of 8)…`); await sleep(1500); tries++; st = await permState(); }
+    if (st === 'prompt' && document.visibilityState === 'visible') {
+      setStatus('Asking for file access. Choose Allow in the dialog.');
+      try { const r = await d.permissions.request(['full-access']); st = (r && r['full-access']) || st; S.diag.asked = true; } catch (e) { S.diag.ask_err = String(e && e.message || e); }
+    }
+    S.diag.perm = st; S.diag.perm_tries = tries;
+    if (st !== 'granted') {
+      S.mode = st === 'prompt' ? 'allow' : st === 'denied' ? 'denied' : 'waiting';
+      step('access', 'File access', false,
+        st === 'prompt' ? 'Not allowed yet. Each new version of Client Desk asks once.' : st === 'denied' ? "Set to Don't allow." : 'The Claude app has not confirmed access: it may still be signing in, or another organization is selected in it.',
+        st === 'prompt' ? 'Press Allow file access.' : st === 'denied' ? 'Press Open permissions and turn Full access on.' : 'Check the Claude desktop app is signed in to your usual organization, then press Try again.');
+      return null;
+    }
+    step('access', 'File access', true, 'Allowed');
+    let data = null;
+    try {
+      home = (await d.os.homedir()).replace(/\\/g, '/');
+      setStatus('Looking for your SBAIC folder…');
+      const roots = [ls.get('sbaic.root', ''), P(home, 'SBAIC'), P(home, 'OneDrive', 'SBAIC'), P(home, 'Documents', 'SBAIC')].filter(Boolean);
+      root = '';
+      for (const r of roots) { if (await d.fs.exists(P(r, '.sbaic', 'config.json')).catch(() => false)) { root = r; break; } }
+      S.diag.roots_tried = roots;
+      if (!root) { root = roots[0]; S.mode = 'blocked';
+        step('folder', 'SBAIC folder', false, `No SBAIC workspace (a .sbaic/config.json) in ${roots.join(', ')}.`, 'Open Settings and enter the folder that holds your ledger.'); return null; }
+      step('folder', 'SBAIC folder', true, root); S.diag.root = root;
+      const jf = P(root, 'reports', 'dashboard_data.json');
+      let prev = null; try { prev = JSON.parse(await d.fs.readFile(jf, 'utf8')); } catch (e) {}
+      const guess = [ls.get('sbaic.script', ''), P(root, '_plugin_build', 'sbaic-consultant', 'scripts', 'sbaic.py'), prev && prev.script].filter(Boolean);
+      script = ''; for (const g of guess) { if (await d.fs.exists(g).catch(() => false)) { script = g; break; } }
+      S.diag.script_tried = guess; S.diag.script = script;
+      setStatus('Looking for Python…');
+      py = await findPython(); S.diag.python = py;
+      if (!py) step('python', 'Python 3', false, `Not found. Tried ${S.diag.python_tried.map(t => t.cmd).join(', ')}.`, 'Install Python 3 from python.org (tick "Add python.exe to PATH"), then press Try again.');
+      else step('python', 'Python 3', true, `${py.version} (${[py.cmd, ...py.pre].join(' ')})`);
+      if (!script) step('script', 'Plugin script', false, `sbaic.py not found in ${guess.join(', ')}.`, 'Open Settings and enter where sbaic.py is.');
+      else step('script', 'Plugin script', true, script);
+      if (py && script) {
+        setStatus('Refreshing your desk from the ledger…');
+        const t0 = Date.now(), r = await sbaic(['dashboard'], null, {timeout: 90000});
+        S.diag.refresh = {code: r.code, ms: Date.now() - t0, tail: (r.err || r.out || '').trim().split('\n').slice(-3).join(' | ').slice(0, 400)};
+        if (r.code === 0) { step('data', 'Live data', true, `Rebuilt from the ledger in ${((Date.now() - t0) / 1000).toFixed(1)} s`); live = true; }
+        else step('data', 'Live data', false, 'The refresh failed: ' + ((r.err || r.out).trim().split('\n').pop() || `exit ${r.code}`).slice(0, 200), 'Press Copy details and send them to Claude, or run sbaic.py dashboard in a terminal to see the error.');
+      }
+      try { data = JSON.parse(await d.fs.readFile(jf, 'utf8')); } catch (e) { step('data', 'Live data', false, 'No saved desk data yet.', 'Fix the steps above, then press Try again.'); }
+      if (data) { data.root = root;
+        for (const c of data.clients) if (c.photo) { try { c.photo = 'data:image/jpeg;base64,' + await d.fs.readFile(P(root, c.photo), 'base64'); } catch (e) { c.photo = ''; } } }
+    } catch (e) { S.mode = 'blocked'; step('folder', 'SBAIC folder', false, 'Could not read it: ' + (e && (e.message || e.code) || e), 'Check the folder in Settings, then press Try again.'); }
+    S.mode = live ? 'live' : 'blocked';
+    await writeDiag();
+    return data;
+  }
+  const isLive = () => live;
+
+  /* ----- setup card: what is missing and the one button that fixes it ----- */
+  function setupAction() {
+    if (S.mode === 'browser') return S.install === 'available' ? {k: 'install', label: 'Install as app'} : null;
+    if (S.mode === 'allow') return {k: 'allow', label: 'Allow file access'};
+    if (S.mode === 'denied') return {k: 'manage', label: 'Open permissions'};
+    if (S.mode === 'waiting') return {k: 'retry', label: 'Try again'};
+    if (S.mode === 'blocked') { const bad = S.steps.find(x => !x.ok); return bad && /folder|script/.test(bad.key) ? {k: 'settings', label: 'Open Settings'} : {k: 'retry', label: 'Try again'}; }
+    return null;
+  }
+  function setupHTML(head) {
+    const a = setupAction(), bad = S.steps.find(x => !x.ok);
+    const T = {browser: S.install === 'installed' ? 'This is the read-only copy' : S.install === 'available' ? 'Install Client Desk to run workflows' : 'Read-only copy',
+      allow: 'One step left: allow file access', denied: 'File access is turned off', waiting: 'Waiting for the Claude app', blocked: "Client Desk can't run workflows yet"}[S.mode] || 'Starting';
+    const L = S.mode === 'browser' ? (S.install === 'installed' ? 'Client Desk is installed on this PC. Open it from the Start menu to run workflows, log sessions and apply changes. This copy only shows the last saved data.' : 'Workflows, logging and Review run in the Client Desk app on your PC, where it can reach your SBAIC folder.')
+      : S.mode === 'allow' ? 'Client Desk needs to read your SBAIC folder and run the plugin on this PC. Windows asks once for each new version.'
+      : bad && bad.fix || '';
+    return `<div class="setup card"><div class="sh"><span class="sdot" aria-hidden="true"></span><div><strong>${E(head || T)}</strong><p class="small">${E(head ? T + '. ' + L : L)}</p></div>${a ? `<button class="dbtn on" data-setup="${a.k}">${E(a.label)}</button>` : ''}</div>
+      ${S.mode === 'browser' && !head ? '' : `<ol class="ssteps">${S.steps.map(x => `<li class="${x.ok ? 'ok' : 'bad'}"><b>${E(x.label)}</b><span>${E(x.detail)}</span>${!x.ok && x.fix ? `<div class="fix">${E(x.fix)}</div>` : ''}</li>`).join('')}</ol>`}
+      <p class="small mute" style="margin:6px 0 0">${S.mode === 'browser' ? '' : 'Details are saved to .sbaic/desk_diag.json. '}<button class="linkb" data-setup="copy">Copy details</button></p></div>`;
+  }
+  function drawSetup() {
+    const el = document.getElementById('setup'); if (!el) return;
+    if (live) { el.innerHTML = ''; return; }
+    el.innerHTML = S.mode === 'browser' ? setupHTML().replace('class="setup card"', 'class="setup card mini"') : setupHTML();
+  }
+  async function doSetup(k, btn) {
+    if (btn) btn.classList.add('busy');
+    try {
+      if (k === 'install') { const r = await desk.install.request(); if (r === 'installed') toast('Installed. Open Client Desk from the Start menu.'); else toast('Install did not finish: ' + r, true); }
+      else if (k === 'allow') { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') { toast('Allowed. Connecting…'); location.reload(); } else { S.mode = r['full-access'] === 'denied' ? 'denied' : S.mode; toast('File access was not allowed, so the desk stays read-only.', true); drawSetup(); primaryFor(curView); } }
+      else if (k === 'manage') { await desk.permissions.manage(); if (await permState() === 'granted') location.reload(); else toast('Full access is still off.', true); }
+      else if (k === 'retry') location.reload();
+      else if (k === 'settings') settings();
+      else if (k === 'copy') { await navigator.clipboard.writeText(JSON.stringify({...S.diag, mode: S.mode, steps: S.steps}, null, 2)); toast('Copied. Paste it to Claude.'); }
+    } catch (e) { toast((k === 'copy' ? 'Could not copy: ' : 'That did not work here: ') + (e && e.message || e), true); }
+    if (btn) btn.classList.remove('busy');
+  }
+
+  const ICON_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+  /* ----- header bar ----- */
+  const REFRESH = '<button class="dbtn refresh" data-desk="refresh" title="Re-read your folder and ledger and recheck every meeting against the time now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Refresh</button>';
+  async function chrome() {
+    const bar = document.getElementById('deskbar'); if (!bar) return;
+    const canSet = live || (desk && desk.fs && S.steps.some(x => x.key === 'access' && x.ok));
+    let html = `${REFRESH}<a class="dbtn" id="rvbtn" href="#review">Review</a>` + (canSet ? `<button class="dbtn ic" data-desk="settings" title="Settings" aria-label="Settings">${ICON_S}</button>` : `<button class="dbtn ic" data-desk="howto" title="Why is this read-only?" aria-label="Status">${ICON_S}</button>`);
+    if (note) html += `<span class="desknote${warn ? ' warn' : ''}">${E(note)}</span>`;
+    bar.innerHTML = html; bar.hidden = false;
+    const badge = document.querySelector('.brand .live');
+    if (badge) { badge.classList.toggle('off', !live); badge.lastChild.textContent = live ? 'LIVE' : 'READ-ONLY'; badge.title = live ? 'Connected to your SBAIC folder' : 'Showing the last saved data'; badge.removeAttribute('aria-hidden'); }
+    drawSetup(); restoreJobs(); drawDock();
+    if (live) count();
+  }
+
+  /* ----- session dialog ----- */
+  const dlg = () => document.getElementById('dlg');
+  function openSession(cid, rec) {
+    const c = ctx.byId[cid]; if (!c) return;
+    let b = ctx.bookingOf(c) || {date: ctx.today || '', start: null, label: ''};
+    if (rec && rec.date && rec.date !== b.date) { const m = /^(\d\d):(\d\d)$/.exec(rec.start || ''); b = {date: rec.date, start: m ? +m[1] * 60 + +m[2] : null, label: ''}; }
+    const lab = (b.label || '').trim(), sess = lab && lab.length <= 24 && !/[()]/.test(lab) && !/^booked session$/i.test(lab) ? lab : 'S' + ((c.sessions_held || 0) + 1);
+    const t = b.start != null ? `${String(Math.floor(b.start / 60)).padStart(2, '0')}:${String(b.start % 60).padStart(2, '0')}` : '';
+    const d = dlg();
+    d.innerHTML = `<form method="dialog" id="sf"><h3 id="dlg-h">Log or rebook: ${E(c.name)}</h3>
+      <p class="small mute" style="margin:0">Booked ${E(ctx.dlabel(b.date))}${t ? ' at ' + E(t) : ''}${lab ? ' · ' + E(lab) : ''}. Nothing changes until you apply it in Review.</p>
+      <fieldset class="seg"><legend class="small mute" style="padding:0;margin-bottom:8px">What happened?</legend>
+        <label><input type="radio" name="o" value="held" checked> Held</label><label><input type="radio" name="o" value="noshow"> No-show</label><label><input type="radio" name="o" value="rebook"> Rebook</label></fieldset>
+      <div class="fields" data-for="held noshow"><label>Date <input type="date" name="date" value="${E(b.date)}" required></label><label>Session <input name="session" value="${E(sess)}" required></label></div>
+      <div class="fields" data-for="held"><label>Minutes in the meeting <input type="number" name="min" value="${E(rec && rec.min ? Math.round(rec.min) : 60)}" min="5" max="600" step="1"></label>${rec && rec.min ? '<span class="small mute" style="align-self:end">From the Teams recording</span>' : ''}</div>
+      <div class="fields" data-for="noshow" hidden><label>Booked length, minutes <input type="number" name="slot" value="60" min="5" max="600" step="5"></label></div>
+      <div class="fields" data-for="rebook" hidden><label>New date <input type="date" name="nd"></label><label>Time <input type="time" name="nt" value="${E(t)}"></label></div>
+      <div class="fields"><label>Note (optional) <input name="note" maxlength="200"></label></div>
+      <div class="btns"><button type="button" data-x>Cancel</button><button type="submit" class="primary">Stage it</button></div></form>`;
+    const f = d.querySelector('form');
+    const sync = () => { const o = f.o.value; f.querySelectorAll('[data-for]').forEach(x => x.hidden = !x.dataset.for.split(' ').includes(o)); f.nd.required = o === 'rebook'; f.date.required = o !== 'rebook'; };
+    f.addEventListener('change', sync); sync();
+    d.querySelector('[data-x]').onclick = () => d.close();
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const o = f.o.value, v = k => f[k].value.trim(), note = v('note'), when = ctx.dlabel(v('date'));
+      let a;
+      if (o === 'rebook') {
+        const nm = [v('nd'), v('nt'), lab].filter(Boolean).join(' ');
+        a = {kind: 'rebook', client_id: cid, client: c.name, summary: `Rebook ${c.name} for ${ctx.dlabel(v('nd'))}${v('nt') ? ' at ' + v('nt') : ''}`,
+             commands: [['update-client', cid, '--next-meeting', nm, ...(note ? ['--note', note] : [])]]};
+      } else {
+        const held = o === 'held', mins = held ? v('min') : v('slot');
+        a = {kind: held ? 'log-held' : 'log-noshow', client_id: cid, client: c.name,
+             summary: held ? `Log ${v('session')} with ${c.name} on ${when} as held, ${mins} min, and clear the booking` : `Log ${v('session')} with ${c.name} on ${when} as a no-show (${mins} min slot), and clear the booking`,
+             commands: [['log-session', cid, '--date', v('date'), '--session', v('session'), ...(held ? ['--actual-min', mins] : ['--no-show', '--slot-min', mins]), ...(note ? ['--note', note] : [])],
+                        ...(ctx.bookingOf(c) && ctx.bookingOf(c).date === v('date') ? [['update-client', cid, '--next-meeting', '']] : [])],
+             key: `desk:${cid}:${v('date')}`};
+      }
+      try { await stage(a); d.close(); flash(`Staged. Open Review to apply it.`); } catch (e) { flash('Could not stage it: ' + (e.code || e.message || e), true); }
+    };
+    d.showModal();
+  }
+  function flash(msg, bad) { toast(msg, bad); }
+
+  /* ----- not live: say exactly why, and offer the one fix ----- */
+  function howTo(what) {
+    const d = dlg();
+    d.innerHTML = `<div>${setupHTML(what || 'Client Desk status').replace('<strong>', '<strong id="dlg-h">')}<div class="btns"><button type="button" data-x>Close</button></div></div>`;
+    d.querySelector('[data-x]').onclick = () => d.close();
+    if (!d.open) d.showModal();
+  }
+  let toastT = 0;
+  function toast(msg, bad) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = bad ? 'bad' : ''; }, bad ? 7000 : 4000); }
+
+  /* ----- new client: application, Review, then Claude intake ----- */
+  async function newClient() {
+    if (!live) return howTo('New client needs the live desk');
+    let q = null; try { q = JSON.parse(await desk.fs.readFile(P(root, '.sbaic', 'config.json'), 'utf8')).intake_queue || null; } catch (e) {}
+    const d = dlg();
+    d.innerHTML = `<form method="dialog"><h3 id="dlg-h">New client</h3>
+      <p class="small mute" style="margin:0">Adds the client in Review. When you apply it, Claude files the application, researches the business from public sources and drafts the pre-discovery brief. Nothing is sent.</p>
+      <div class="fields"><label>Full name <input name="name" required maxlength="80"></label><label>Business <input name="biz" maxlength="120" placeholder="As named in the queue folder"></label></div>
+      <div class="fields"><label>Email(s) <input name="em" placeholder="a@b.com; c@d.com"></label><label>Website <input name="web" placeholder="https://"></label></div>
+      <fieldset class="seg"><legend class="small mute" style="padding:0;margin-bottom:8px">Where is the application?</legend>
+        <label><input type="radio" name="src" value="teams" checked> ${q ? 'Intake queue in Teams' : 'Find it in Teams'}</label><label><input type="radio" name="src" value="paste"> Paste it here</label></fieldset>
+      <div class="fields" data-for="paste"><label>Application text <textarea name="app" rows="6" placeholder="Paste the application or intake form answers"></textarea></label></div>
+      <div data-for="teams" hidden style="margin:12px 0 0"><p class="small" style="margin:0">${q && q.where ? `Claude Code opens in a window and looks in <b>${E(q.where)}</b> for the folder named after the business, reads the application PDF and saves a copy to <code>_intake/</code>. Read only: nothing in the queue is moved or renamed.` : 'Claude Code opens in a window, finds the application in Teams through your browser and asks you before each step.'}</p>
+        <p class="small mute" style="margin:6px 0 0">If your browser is signed in to another Microsoft account, download the PDF yourself and save it in <code>_intake/</code> as <code>First_Last_application.pdf</code>. Claude checks there first.</p></div>
+      <div class="btns"><button type="button" data-x>Cancel</button><button type="submit" class="primary">Add to Review</button></div></form>`;
+    const f = d.querySelector('form');
+    const sync = () => f.querySelectorAll('[data-for]').forEach(x => x.hidden = x.dataset.for !== f.src.value);
+    f.addEventListener('change', sync); sync();
+    d.querySelector('[data-x]').onclick = () => d.close();
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const v = k => f[k].value.trim(), name = v('name'), teams = f.src.value === 'teams';
+      if (!name) return;
+      if (teams && q && !v('biz')) { f.biz.setCustomValidity('Add the business: queue folders are named after it.'); f.biz.reportValidity(); f.biz.oninput = () => f.biz.setCustomValidity(''); return; }
+      const slug = name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      try {
+        let file = '';
+        if (!teams && (v('app') || v('web'))) {
+          await desk.fs.mkdir(P(root, '_intake'), {recursive: true});
+          file = `_intake/${slug}_application.md`;
+          await desk.fs.writeFile(P(root, file), `# Application: ${name}\n\nBusiness: ${v('biz') || 'to confirm'}\nEmail: ${v('em') || 'to confirm'}\nWebsite: ${v('web') || 'none given'}\nSaved from Client Desk ${new Date().toLocaleString()}\n\n${v('app')}\n`, 'utf8');
+        }
+        await stage({kind: 'new-client', client_id: '', client: name,
+          summary: `Add ${name}${v('biz') ? ' (' + v('biz') + ')' : ''} as a new client, then ${teams ? 'find the application in Teams' : 'file the application'}, research the business and draft the pre-discovery brief`,
+          commands: [['new-client', name, ...(v('biz') ? ['--business', v('biz')] : []), ...(v('em') ? ['--emails', v('em').replace(/\s*[,;]\s*/g, ';')] : [])]],
+          then: {wf: 'intake', args: [name, ...(file ? [file] : []), ...(teams ? ['--window'] : [])], title: `${name}: new client intake`}});
+        d.close(); location.hash = '#review';
+      } catch (e) { flash('Could not save it: ' + (e.code || e.message || e), true); }
+    };
+    d.showModal();
+  }
+
+  /* ----- settings ----- */
+  async function settings() {
+    const d = dlg(); let cc = 'Checking…', ar = 'Checking…';
+    const draw = () => { d.innerHTML = `<form method="dialog" id="stf"><h3 id="dlg-h">Settings</h3><p class="small mute" style="margin:0">Where Client Desk reads your work, and what it can reach.</p>
+      <div class="fields"><label>SBAIC folder <input name="root" value="${E(root)}"></label></div>
+      <div class="fields"><label>Plugin script (sbaic.py) <input name="script" value="${E(script)}"></label></div>
+      <dl class="kv2"><dt>Python</dt><dd>${py ? E(py.cmd + ' ' + py.pre.join(' ')) : '<span style="color:var(--amb)">Not found</span>'}</dd>
+        <dt>Claude Code</dt><dd>${E(cc)}</dd>
+        <dt>Auto-run</dt><dd>${E(ar)} <a href="#run" data-x2>Change in Workflows</a></dd>
+        <dt>Gmail</dt><dd class="mute">Through your Gmail connector. Coming in the email phase.</dd>
+        <dt>Outlook</dt><dd class="mute">Through Outlook on this PC. Coming in the email phase.</dd></dl>
+      <div class="btns"><button type="button" data-x>Close</button><button type="submit" class="primary">Save and reload</button></div></form>`;
+      d.querySelector('[data-x]').onclick = () => d.close(); d.querySelector('[data-x2]').onclick = () => d.close();
+      d.querySelector('form').onsubmit = e => { e.preventDefault(); const f = e.target; ls.set('sbaic.root', f.root.value.trim()); ls.set('sbaic.script', f.script.value.trim()); location.reload(); }; };
+    draw(); if (!d.open) d.showModal();
+    try { const r = await desk.childProcess.exec('claude --version', {timeout: 15000}); cc = r.code === 0 ? 'Installed, ' + r.stdout.trim() : 'Not found on PATH'; } catch (e) { cc = 'Not found on PATH'; }
+    if (d.open) draw();
+    ar = await schedState(); if (d.open) draw();
+  }
+
+  /* ----- review view ----- */
+  async function reviewView(app) {
+    if (!live) { app.innerHTML = `<section><div class="sec-h"><h2>Review</h2><p>Changes you stage from the calendar, a client page or New client wait here until you apply them.</p></div>${setupHTML('Review needs the live desk')}</section>`; return; }
+    app.innerHTML = '<section><div class="sec-h"><h2>Review</h2><p>Loading…</p></div></section>';
+    const list = await staged(); if (location.hash !== '#review') return; primaryFor('review');
+    const card = a => `<div class="card rv" data-id="${E(a.id)}"><div class="hd"><strong>${E(a.summary)}</strong><a href="#client-${E(a.client_id)}" class="small">${E(a.client)}</a><span class="small mute">staged ${E(new Date(a.created).toLocaleString())}</span></div>
+      <code>${a.commands.map(c => 'sbaic ' + c.map(x => /\s|^$/.test(x) ? JSON.stringify(x) : x).join(' ')).map(E).join('\n')}</code>
+      <div class="btns"><button class="dbtn" data-rv="apply">Apply</button><button class="dbtn" data-rv="discard">Discard</button></div><div class="err" hidden></div></div>`;
+    app.innerHTML = `<section><div class="sec-h"><h2>Review</h2><p>${list.length ? `${list.length} change${list.length === 1 ? '' : 's'} waiting. Each one runs the plugin command shown, then refreshes.` : 'Nothing waiting. Changes you stage from the calendar or a client page land here.'}</p>
+      ${list.length ? '<button data-rv="all" hidden>Apply all</button>' : ''}</div>${list.map(card).join('')}</section>`;
+    app.onclick = async e => {
+      const b = e.target.closest('[data-rv]'); if (!b) return;
+      const todo = b.dataset.rv === 'all' ? list : [list.find(a => a.id === b.closest('.rv').dataset.id)];
+      app.querySelectorAll('[data-rv]').forEach(x => x.disabled = true); b.classList.add('busy');
+      for (const a of todo) {
+        const el = app.querySelector(`.rv[data-id="${CSS.escape(a.id)}"]`);
+        if (b.dataset.rv === 'discard') { await moveTo(a, '_discarded').catch(() => {}); await log(a, 'discarded'); el && el.remove(); continue; }
+        const err = await apply(a);
+        if (err) { const x = el.querySelector('.err'); x.hidden = false; x.textContent = err; b.classList.remove('busy'); app.querySelectorAll('[data-rv]').forEach(x => x.disabled = false); toast('Could not apply it. The error is on the card.', true); return; }
+        toast('Applied: ' + a.summary); el && el.remove();
+      }
+      if (b.dataset.rv === 'discard') { count(); app.querySelectorAll('[data-rv]').forEach(x => x.disabled = false); if (!app.querySelector('.rv')) reviewView(app); return; }
+      if (todo.some(a => a.then)) { b.classList.remove('busy'); if (!app.querySelector('.rv')) reviewView(app); count(); return; }  // a Claude run started; it shows in the Runs panel
+      setTimeout(() => location.reload(), 700);
+    };
+  }
+
+
+  /* ----- workflows: plugin commands and Claude Code runs ----- */
+  const jobs = []; let jobSeq = 0, schedCache = null, curView = 'overview';
+  const QUICK = [
+    ['autorun', 'After-meeting sweep', 'Files new Teams recordings into meeting folders, stages their session logs for Review, files the transcript inbox, refreshes the desk.', ['autorun']],
+    ['file-inbox', 'File the transcript inbox', 'Moves transcripts from the inbox into each meeting folder with a cleaned copy.', ['file-inbox']],
+    ['week', "This week's hours", 'Hours tables for the team sheet, Workday and Zoho, to copy from.', ['week']],
+    ['cards', 'Update client cards', 'Rewrites the ledger block (hours, meetings) at the top of every CLIENT.md.', ['card', '--all']],
+    ['validate', 'Check the ledger', 'Looks for broken rows and missing hours.', ['validate']],
+  ];
+  const CLAUDE = [
+    ['check', 'Find gaps', 'Filing, brief, Next Steps and hours gaps across all clients.', []],
+    ['week', 'Prepare hours entry', 'Builds the Workday, Zoho and team sheet tables. Entering them stays with you.', []],
+    ['after-meetings', 'After meetings', 'Gets transcripts from Teams through the browser. Opens a Claude Code window so you approve each step.', ['--window']],
+    ['catch-up', 'Email and calendar catch-up', 'Reads mail, calendar and Teams and drafts replies in a Claude Code window. Sends only what you approve there.', ['--window']],
+  ];
+  function startWorkflow(wf, args, title, btn) {
+    const win = args.includes('--window');
+    return runJob(title || '/sbaic:' + wf, ['claude', wf, ...args], win ? 'Claude Code window' : 'Claude Code, draft only', btn);
+  }
+  const fmtT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's'; };
+  function fixFor(t, code) {
+    if (/Claude Code was not found/i.test(t)) return 'Install Claude Code on this PC, or set claude_cmd in .sbaic/config.json, then run it again.';
+    if (/not logged in|\/login|invalid api key|authenticat/i.test(t)) return 'Claude Code is not signed in. Open a terminal, run claude once and sign in, then run this again.';
+    if (/needs a client|Unknown workflow/i.test(t)) return t.trim().split('\n').pop();
+    if (/PermissionError|EACCES|EBUSY|being used by another process/i.test(t)) return 'A file is open or locked (Excel, or OneDrive syncing). Close it and run this again.';
+    if (/ModuleNotFoundError|SyntaxError/.test(t)) return 'Python is too old or the plugin is incomplete. Use Python 3.10 or newer and update the plugin.';
+    if (code === 124) return 'It ran over an hour and was stopped.';
+    if (code === -1) return 'Python could not be started. Open Settings and check the Python line.';
+    return 'Show the log to see what it said last. Copy log puts it on your clipboard to send to Claude.';
+  }
+  function eat(j, d) {
+    j.buf = (j.buf || '') + d; const lines = j.buf.split(/\r?\n/); j.buf = lines.pop();
+    for (const raw of lines) { const l = raw.trim(); if (!l) continue; j.seen = Date.now();
+      let m;
+      if ((m = /^STEP (.+)/.exec(l))) { j.steps.push(m[1]); j.last = m[1]; }
+      else if ((m = /^SAY (.+)/.exec(l))) j.last = m[1];
+      else if ((m = /^CHANGED (.+)/.exec(l))) j.changed = m[1].split('; ');
+      else if ((m = /^REPORT (.+)/.exec(l))) j.report = m[1];
+      else if ((m = /^WINDOW (.+)/.exec(l))) { j.win = true; j.last = m[1]; }
+      else if ((m = /^ERROR (.+)/.exec(l))) j.last = m[1];
+      else if (!/^Running \/sbaic/.test(l)) j.last = l.slice(0, 220);
+    }
+  }
+  const JK = 'sbaic.jobs';
+  function saveJobs() { ls.set(JK, JSON.stringify(jobs.filter(j => j.status !== 'running').slice(0, 8).map(({hold, buf, ...j}) => ({...j, out: j.out.slice(-12000)})))); }
+  let restored = false;
+  function restoreJobs() { if (restored || !live) return; restored = true; if (innerWidth < 640) dockMin = true; try { const a = JSON.parse(ls.get(JK, '[]')); for (const j of a) if (!j.gone && Date.now() - (j.ended || 0) < 12 * 3600e3) jobs.push(j); } catch (e) {} }
+  const running = () => jobs.filter(j => j.status === 'running');
+  async function runJob(title, args, via, btn) {
+    if (btn) { btn.classList.add('busy'); btn.disabled = true; }
+    const j = {id: Date.now() + '' + (++jobSeq), title, via, args, out: '', steps: [], changed: [], report: '', status: 'running', started: Date.now(), seen: Date.now(), last: 'Starting…', open: false};
+    jobs.unshift(j); dockMin = false; toast(`Started: ${title}`); drawDock(); drawJobs();
+    log({kind: 'run', client_id: '', summary: title}, 'started', args.join(' ').slice(0, 200));
+    let t = 0; j.hold = {};
+    const r = await sbaic(args, d => { j.out += d; eat(j, d); if (!t) t = setTimeout(() => { t = 0; drawDock(); drawJobs(); }, 200); }, {hold: j.hold});
+    clearTimeout(t); eat(j, '\n');
+    if (!j.out.trim()) { j.out = ((r.out || '') + (r.err || '')).trim(); eat(j, j.out + '\n'); }
+    j.code = r.code; j.ended = Date.now(); delete j.hold;
+    j.status = j.stopped ? 'stopped' : r.code === 0 ? (j.win ? 'window' : 'done') : 'failed';
+    if (j.status === 'failed') j.fix = fixFor(j.out + (r.err || ''), r.code);
+    if (btn) { btn.classList.remove('busy'); btn.disabled = false; }
+    await log({kind: 'run', client_id: '', summary: title}, j.status, (j.status === 'failed' ? (j.last || '') : j.changed.join('; ') || j.report || '').slice(0, 300));
+    saveJobs(); drawDock(); drawJobs(); drawRuns(); count(); if (document.getElementById('activity')) drawActivity();
+    toast({done: `Done: ${title}`, window: `Opened: ${title}. Continue in the Claude Code window.`, stopped: `Stopped: ${title}`, failed: `Failed: ${title}. ${j.fix}`}[j.status], j.status === 'failed' || j.status === 'stopped');
+    return j;
+  }
+  const ICO = {running: '<span class="dk-ic dk-spin" aria-hidden="true"></span>', done: '<span class="dk-ic" aria-hidden="true">✓</span>', failed: '<span class="dk-ic" aria-hidden="true">✕</span>', stopped: '<span class="dk-ic" aria-hidden="true">■</span>', window: '<span class="dk-ic" aria-hidden="true">↗</span>'};
+  const STATE = {running: 'Running', done: 'Done', failed: 'Failed', stopped: 'Stopped', window: 'Opened in its own window'};
+  function jobHTML(j, full, latest) {
+    const el = (j.ended || Date.now()) - j.started;
+    if (!full && j.status !== 'running' && !latest && !j.open) return `<div class="dk-job compact ${j.status}" data-job="${j.id}"><div class="dk-t">${ICO[j.status]}<b>${E(j.title)}</b><span class="dk-st">${E(STATE[j.status] === 'Opened in its own window' ? 'Opened' : STATE[j.status])} · ${fmtT(el)}</span><button class="linkb" data-dock="log" data-id="${j.id}">Details</button></div></div>`;
+    const quiet = j.status === 'running' && Date.now() - j.seen > 25000;
+    const line = j.status === 'running' ? (quiet ? `${j.last || 'Working'}. Still working: Claude can be quiet for a minute while it thinks.` : j.last)
+      : j.status === 'done' ? (j.changed.length ? `Finished in ${fmtT(el)}. ${j.changed.length} file${j.changed.length === 1 ? '' : 's'} written.` : `Finished in ${fmtT(el)}.${j.report ? ' Reply saved.' : ''} ${j.steps.length ? '' : (j.last || '')}`)
+      : j.status === 'window' ? 'Claude Code opened in its own window. Approve each step there; it keeps going after this.'
+      : j.status === 'stopped' ? `Stopped after ${fmtT(el)}.` : `Stopped with an error after ${fmtT(el)}: ${j.last || 'no output'}`;
+    const steps = (full || j.open) && j.steps.length ? `<ol class="dk-steps">${j.steps.slice(full ? -40 : -6).map(x => `<li>${E(x)}</li>`).join('')}</ol>` : '';
+    const files = j.changed.length ? `<div class="dk-files">${j.changed.slice(0, 6).map(f => `<a href="#" data-open="${E(f)}"><code>${E(f)}</code></a>`).join(', ')}${j.changed.length > 6 ? ` and ${j.changed.length - 6} more` : ''}</div>` : '';
+    const btns = [j.status === 'running' ? `<button class="dbtn" data-dock="stop" data-id="${j.id}">Stop</button>` : '',
+      j.report ? `<button class="dbtn" data-open="${E(j.report)}">Open reply</button>` : '',
+      !full ? `<button class="dbtn" data-dock="log" data-id="${j.id}" aria-expanded="${j.open ? 'true' : 'false'}">${j.open ? 'Hide' : 'Show'} log</button>` : '',
+      j.status === 'failed' && (full || j.open) ? `<button class="dbtn" data-dock="copy" data-id="${j.id}">Copy log</button>` : '',
+      j.status === 'done' && full && !running().length ? `<button class="dbtn" data-desk="refresh">Refresh desk</button>` : '',
+      j.status !== 'running' && !full ? `<button class="dbtn" data-dock="x" data-id="${j.id}">Dismiss</button>` : ''].join('');
+    return `<div class="dk-job ${j.status}${full ? ' card rv job' : ''}" data-job="${j.id}"><div class="dk-t">${ICO[j.status]}<b>${E(j.title)}</b><span class="tnum" data-el="${j.started}" ${j.ended ? `data-end="${j.ended}"` : ''}>${fmtT(el)}</span></div>
+      <div class="dk-l">${E(STATE[j.status])}${j.via ? ' · ' + E(j.via) : ''}. ${E(line || '')}</div>${j.fix ? `<div class="dk-fix">${E(j.fix)}</div>` : ''}${files}${steps}
+      ${(full || j.open) ? `<pre class="dk-log out" tabindex="0">${E(j.out.trim().slice(-20000) || 'No output yet.')}</pre>` : ''}<div class="dk-b">${btns}</div></div>`;
+  }
+  let dockMin = false;
+  function drawDock() {
+    const el = document.getElementById('rundock'); if (!el) return;
+    const vis = jobs.filter(j => !j.gone).slice(0, 3);
+    if (!vis.length) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('hasdock'); return; }
+    const n = running().length;
+    el.hidden = false; el.classList.toggle('min', dockMin);
+    const fin = vis.find(j => j.status !== 'running');
+    el.innerHTML = `<div class="dk-h">${n ? '<span class="dk-ic dk-spin" aria-hidden="true"></span>' : ''}<strong>Runs</strong><span>${n ? `${n} running` : 'all finished'}</span>${!n && vis.some(j => j.status === 'done') ? '<button class="linkb" data-desk="refresh" title="Re-read your files to show what the runs changed">Refresh desk</button>' : ''}<button class="linkb" data-dock="min">${dockMin ? 'Show' : 'Hide'}</button>${n ? '' : '<button class="linkb" data-dock="clear">Clear</button>'}</div>${vis.map(j => jobHTML(j, false, j === fin)).join('')}`;
+    el.querySelectorAll('.dk-log').forEach(p => { p.scrollTop = p.scrollHeight; });
+    document.body.classList.add('hasdock'); document.body.style.setProperty('--dockh', el.offsetHeight + 'px');
+  }
+  setInterval(() => { if (!running().length) return; document.querySelectorAll('[data-el]:not([data-end])').forEach(x => { x.textContent = fmtT(Date.now() - +x.dataset.el); });
+    if (running().some(j => Date.now() - j.seen > 25000 && !j.quietShown)) { running().forEach(j => { if (Date.now() - j.seen > 25000) j.quietShown = true; }); drawDock(); } }, 1000);
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-dock]'); if (!b) return; e.preventDefault();
+    const j = jobs.find(x => x.id === b.dataset.id), w = b.dataset.dock;
+    if (w === 'min') dockMin = !dockMin;
+    else if (w === 'clear') { jobs.forEach(x => { if (x.status !== 'running') x.gone = true; }); saveJobs(); }
+    else if (!j) return;
+    else if (w === 'log') j.open = !j.open;
+    else if (w === 'x') { j.gone = true; saveJobs(); }
+    else if (w === 'stop' && j.hold && j.hold.p) { j.stopped = true; j.last = 'Stopping…'; j.hold.p.kill().catch(() => {}); }
+    else if (w === 'copy') { try { await navigator.clipboard.writeText(`${j.title}\n${j.args.join(' ')}\nexit ${j.code}\n\n${j.out.slice(-12000)}`); toast('Log copied.'); } catch (x) { toast('Could not copy here.', true); } }
+    drawDock(); drawJobs();
+  });
+  function drawJobs() {
+    const el = document.getElementById('jobs'); if (!el) return;
+    const vis = jobs.filter(j => !j.gone);
+    el.innerHTML = vis.length ? vis.map(j => jobHTML(j, true)).join('') : '<p class="empty">Nothing run yet. Press any workflow above: it shows here and in the Runs panel at the bottom of every screen.</p>';
+    el.querySelectorAll('pre.dk-log').forEach(p => { p.scrollTop = p.scrollHeight; });
+  }
+  async function drawRuns() {
+    let ents = []; try { ents = await desk.fs.readdir(P(root, 'reports', 'runs')); } catch (e) {}
+    const rs = ents.filter(e => e.isFile && e.name.endsWith('.md')).map(e => e.name).sort().reverse().slice(0, 12);
+    const el = document.getElementById('runlist'); if (!el) return;
+    el.innerHTML = rs.length ? `<div class="card pad" style="margin-top:16px"><h3 style="margin-bottom:8px">Earlier Claude runs</h3><ul class="q" style="padding:0">${rs.map(n => `<li><a href="#" data-open="reports/runs/${E(n)}">${E(n.replace(/\.md$/, '').replace(/_/g, ' '))}</a></li>`).join('')}</ul></div>` : '';
+  }
+  async function drawHealth() {
+    const el = document.getElementById('health'); if (!el) return;
+    const li = c => `<li class="hl-${E(c.level)}"><i aria-hidden="true"></i><b>${E(c.label)}</b><span>${E(c.detail)}</span></li>`;
+    if (!live) {
+      const D = ctx.D;
+      el.innerHTML = `<ul class="health">${[{level: 'ok', label: 'Desk data', detail: `Built ${ctx.dlabel(D.generated.slice(0, 10))} ${D.generated.slice(11, 16)}`},
+        {level: D.last_autorun ? 'ok' : 'warn', label: 'Auto-run', detail: D.last_autorun ? 'Last sweep ' + D.last_autorun : 'No sweep recorded yet'},
+        {level: 'warn', label: 'Live checks', detail: 'Python, Claude Code, recordings and the scheduler are checked in the Client Desk app'}].map(li).join('')}</ul>`;
+      return;
+    }
+    el.innerHTML = '<p class="small mute" style="margin:0">Checking Python, Claude Code, recordings, auto-run and the ledger…</p>';
+    const r = await sbaic(['doctor', '--json']); let L = [];
+    try { L = JSON.parse((r.out || '').trim().split('\n').pop()); } catch (e) {}
+    el.innerHTML = L.length ? `<ul class="health">${L.map(li).join('')}</ul>`
+      : `<p class="small" style="margin:0;color:var(--red)">The health check did not run: ${E(((r.err || r.out || '').trim().split('\n').pop() || 'no output').slice(0, 220))}. Update the plugin if this persists.</p>`;
+  }
+  const parseCsv = t => { const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < t.length; i++) { const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; } else if (ch === '\n') { row.push(f.replace(/\r$/, '')); rows.push(row); row = []; f = ''; } else f += ch; }
+    if (f || row.length) { row.push(f); rows.push(row); } return rows; };
+  async function drawActivity() {
+    const el = document.getElementById('activity'); if (!el) return;
+    let t = ''; try { t = await desk.fs.readFile(P(root, 'ledger', 'actions.csv'), 'utf8'); } catch (e) {}
+    const R = parseCsv(t), hd = R.shift() || [], ix = k => hd.indexOf(k);
+    const rows = R.filter(r => r.length >= hd.length - 1).slice(-25).reverse();
+    const cls = {applied: 'grn', failed: 'red', staged: 'amb', discarded: ''};
+    el.innerHTML = rows.length ? `<div class="card scroll"><table class="actlog"><thead><tr><th>When</th><th>Action</th><th>Change</th><th>Status</th></tr></thead><tbody>${rows.map(r => { const tm = new Date(r[ix('time')]);
+      return `<tr><td class="small tnum">${isNaN(tm) ? E(r[ix('time')]) : E(tm.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' ' + tm.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}))}</td><td class="small">${E(r[ix('action')])}</td><td class="small">${E(r[ix('summary')])}${r[ix('detail')] ? `<div class="mute">${E(r[ix('detail')])}</div>` : ''}</td><td><span class="tag ${cls[r[ix('status')]] || ''}">${E(r[ix('status')])}</span></td></tr>`; }).join('')}</tbody></table></div>`
+      : '<p class="empty">No desk activity yet.</p>';
+  }
+  async function schedState() {
+    if (schedCache) return schedCache;
+    if (!live) return 'Needs the Client Desk app';
+    const r = await sbaic(['schedule', 'status']); const o = (r.out || '').trim();
+    schedCache = o === 'on' ? 'On, every 30 minutes' : o === 'off' ? 'Off' : 'Not available here';
+    return schedCache;
+  }
+  async function runView(app) {
+    const D = ctx.D, act = ctx.C.filter(c => c.active);
+    const opt = act.map(c => `<option value="${E(c.client_id)}">${E(c.name)}</option>`).join('');
+    app.innerHTML = `<section><div class="sec-h"><h2>Workflows</h2><p>Run the plugin from here. Anything that changes the ledger waits in Review; anything that sends stays a draft until you send it.</p></div>
+
+      <div class="card pad" style="margin-bottom:20px"><div class="hd2" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="margin:0">System</h3>${live ? '<button class="dbtn" data-health>Check again</button>' : ''}</div><div id="health" style="margin-top:8px"></div></div>
+      <div class="wfgrid">
+        <div class="card pad"><h3>New client</h3><p class="small">From their application to a client card, a ledger row and a pre-discovery brief with business research. The client is added through Review; the application can be pasted or found in Teams.</p>
+          <div class="btns" style="margin-top:12px"><button class="dbtn" data-desk="newclient">+ New client</button></div></div>
+        <div class="card pad"><h3>After each meeting</h3>
+          <p class="small">Auto-run checks every 30 minutes. One hour after a meeting ends it files the Teams recording, stages the session log with the recorded minutes for Review, files new transcripts and refreshes this desk. A session that is already logged is never logged twice.</p>
+          <dl class="kv2"><dt>Status</dt><dd id="schedst">Checking…</dd><dt>Last run</dt><dd>${E(D.last_autorun || 'Not yet')}</dd></dl>
+          <label class="small chk"><input type="checkbox" id="schedcl"> Also run Claude to process meetings that have a transcript (briefs and Next Steps, drafts only)</label>
+          <div class="btns" style="margin-top:12px"><button data-run="sched-on" hidden>Turn on</button><button class="dbtn" data-run="sched-off" hidden>Turn off auto-run</button><button class="dbtn" data-q="autorun">Run the sweep now</button></div></div>
+        <div class="card pad"><h3>Desk tasks</h3><p class="small mute">The plugin script, runs in seconds.</p>
+          <ul class="wfl">${QUICK.slice(0, 4).map(([k, l, d]) => `<li><button class="dbtn" data-q="${k}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul>
+          <details class="morel"><summary>More</summary><ul class="wfl">${QUICK.slice(4).map(([k, l, d]) => `<li><button class="dbtn" data-q="${k}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></details></div>
+        <div class="card pad"><h3>Claude workflows</h3><p class="small mute">Runs Claude Code on this PC with your plugin. It drafts and files; it never sends, books or enters hours.</p>
+          <div class="fields" style="margin:10px 0"><label>Client <select id="wfc">${opt}</select></label></div>
+          <ul class="wfl">
+            <li><button class="dbtn" data-cw="process-session">Process latest meeting</button><span class="small mute">Analysis, client brief, claim check, Next Steps, follow-up draft.</span></li>
+            <li><button class="dbtn" data-cw="client" data-a="prep">Prep next session</button><span class="small mute">Agenda and talking points from the card and last brief.</span></li>
+            <li><button class="dbtn" data-cw="client" data-a="check-in">Draft check-in email</button><span class="small mute">Saved to outbox/ for you to send.</span></li>
+            <li><button class="dbtn" data-cw="wrap-up">Wrap-up</button><span class="small mute">Recap and closing email draft.</span></li>
+          </ul>
+          <details class="morel"><summary>More for this client</summary><ul class="wfl">
+            <li><button class="dbtn" data-cw="pre-discovery">Pre-discovery brief</button><span class="small mute">From the intake survey and public info.</span></li>
+            <li><button class="dbtn" data-cw="client" data-a="drift">Drift check</button><span class="small mute">Has the engagement drifted from what was agreed?</span></li>
+            <li><button class="dbtn" data-cw="final-report">Final report</button><span class="small mute">Report from the ledger; sets the phase to Closed.</span></li>
+          </ul></details>
+          <h3 style="margin:22px 0 10px;padding-top:18px;border-top:1px solid var(--rule)">All clients</h3><ul class="wfl">${CLAUDE.map(([k, l, d, a], i) => `<li><button class="dbtn" data-cg="${i}">${E(l)}</button><span class="small mute">${E(d)}</span></li>`).join('')}</ul></div>
+      </div></section>
+      <section><div class="sec-h"><h3>Runs</h3><p>Each run shows its steps and output here while it works, and in the Runs panel on every screen. Claude replies are saved in reports/runs.</p></div><div id="jobs"></div>
+      <div id="runlist"></div></section>
+      ${live ? '<section><div class="sec-h"><h3>Activity</h3><p>Every change the desk staged, applied, discarded or failed, newest first. From ledger/actions.csv.</p></div><div id="activity"></div></section>' : ''}`;
+    drawJobs(); drawRuns(); drawHealth(); drawActivity();
+    schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; });
+    app.onclick = async e => {
+      if (e.target.closest('[data-health]')) { schedCache = null; drawHealth(); return; }
+      const b = e.target.closest('[data-q],[data-cw],[data-cg],[data-run]'); if (!b) return;
+      if (!live) return howTo(`${b.textContent.trim()} needs the live desk`);
+      if (b.dataset.q) { const q = QUICK.find(x => x[0] === b.dataset.q); await runJob(q[1], q[3], 'plugin script', b); return; }
+      if (b.dataset.cw) { const cid = document.getElementById('wfc').value; const c = ctx.byId[cid]; startWorkflow(b.dataset.cw, [cid, ...(b.dataset.a ? [b.dataset.a] : [])], `${c ? c.name + ': ' : ''}${b.textContent.trim()}`, b); return; }
+      if (b.dataset.cg) { const [k, l, , a] = CLAUDE[+b.dataset.cg]; startWorkflow(k, a, l, b); return; }
+      if (b.dataset.run) { schedCache = null; const on = b.dataset.run === 'sched-on';
+        await runJob(on ? 'Turn on auto-run' : 'Turn off auto-run', ['schedule', on ? 'on' : 'off', ...(on && document.getElementById('schedcl').checked ? ['--claude'] : [])], 'Windows Task Scheduler', b);
+        schedState().then(t => { const x = document.getElementById('schedst'); if (x) x.textContent = t; primaryFor('run'); }); }
+    };
+  }
+
+  /* ----- the one primary button per screen ----- */
+  let priTok = 0, priRun = null;
+  function setPri(p) {
+    const el = document.getElementById('prislot'); if (!el) return;
+    priRun = p && p.run || null;
+    el.innerHTML = !p ? '' : p.href ? `<a class="dbtn pri" href="${E(p.href)}">${E(p.label)}</a>` : `<button class="dbtn pri" data-pri>${E(p.label)}</button>`;
+    document.body.classList.toggle('haspri', !!p);
+  }
+  async function primaryFor(view, h) {
+    const tok = ++priTok;
+    curView = view;
+    if (!live) { const a = setupAction(); return setPri(a ? {label: a.label, run: () => doSetup(a.k)} : null); }
+    let p = null;
+    const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const logOf = e => ({label: `Log ${ctx.byId[e.cid].name.split(' ')[0]}, ${ctx.dlabel(e.date)}`, run: () => openSession(e.cid, e.rec ? {...e.rec, date: e.date} : null)});
+    if (view === 'overview') {
+      const n = (await staged()).length;
+      const due = ctx.EVENTS.filter(e => e.kind === 'confirm' || (e.kind === 'rec' && e.date >= cut)).sort((a, b) => b.date.localeCompare(a.date));
+      p = n ? {label: `Review ${n} change${n === 1 ? '' : 's'}`, href: '#review'} : due.length ? logOf(due[0]) : null;
+    } else if (view === 'client') {
+      const cid = h.slice(7).split('/')[0], c = ctx.byId[cid];
+      if (c) { const e = ctx.EVENTS.filter(x => x.cid === cid && (x.kind === 'confirm' || x.kind === 'rec')).sort((a, b) => b.date.localeCompare(a.date))[0];
+        p = e ? logOf(e) : c.active ? {label: 'Process latest meeting', run: () => startWorkflow('process-session', [cid], c.name + ': Process latest meeting')} : null; }
+    } else if (view === 'clients') {
+      p = {label: '+ New client', run: () => newClient()};
+    } else if (view === 'review') {
+      const n = (await staged()).length;
+      if (n) p = {label: n === 1 ? 'Apply this change' : `Apply all ${n}`, run: () => { const b = document.querySelector('[data-rv=all]'); b && b.click(); }};
+    } else if (view === 'run') {
+      const st = await schedState();
+      p = /^On/.test(st) ? {label: 'Run the sweep now', run: () => { const b = document.querySelector('[data-q=autorun]'); b && b.click(); }}
+        : {label: 'Turn on auto-run', run: () => { const b = document.querySelector('[data-run=sched-on]'); b && b.click(); }};
+      const rn = document.querySelector('.wfgrid [data-q=autorun]'); if (rn) rn.hidden = /^On/.test(st);
+      const off = document.querySelector('[data-run=sched-off]'); if (off) off.hidden = !/^On/.test(st);
+    }
+    if (tok === priTok) setPri(p);
+  }
+
+  /* ----- clicks anywhere ----- */
+  document.addEventListener('click', async e => {
+    if (e.target.closest('[data-pri]') && priRun) { e.preventDefault(); priRun(); return; }
+    const su = e.target.closest('[data-setup]'); if (su) { e.preventDefault(); doSetup(su.dataset.setup, su); return; }
+    const a0 = e.target.closest('[data-act],[data-wf]'); if (a0 && !live) { e.preventDefault(); howTo(`${a0.textContent.trim()} needs the live desk`); return; }
+    const a = e.target.closest('[data-act]'); if (a && live) { e.preventDefault(); openSession(a.dataset.cid, a.dataset.date ? {date: a.dataset.date, start: a.dataset.start, min: +a.dataset.min || null} : null); return; }
+    const wf = e.target.closest('[data-wf]'); if (wf && live) { e.preventDefault(); const c = ctx.byId[wf.dataset.cid];
+      startWorkflow(wf.dataset.wf, wf.dataset.cid ? [wf.dataset.cid, ...(wf.dataset.args ? wf.dataset.args.split(' ') : [])] : [], (c ? c.name + ': ' : '') + wf.textContent.trim(), wf.tagName === 'BUTTON' ? wf : null); return; }
+    const o = e.target.closest('[data-open]'); if (o && live) { e.preventDefault(); desk.shell.openPath(P(root, o.dataset.open)).catch(() => {}); return; }
+    const k = e.target.closest('[data-desk]'); if (!k) return;
+    const w = k.dataset.desk;
+    if (w === 'refresh') { if (running().length && !k.dataset.sure) { k.dataset.sure = '1'; setTimeout(() => delete k.dataset.sure, 5000); toast(`${running().length} run${running().length === 1 ? ' is' : 's are'} still going. Refreshing stops ${running().length === 1 ? 'it' : 'them'}: press Refresh again to do it anyway.`, true); return; }
+      k.classList.add('spin'); k.disabled = true; setTimeout(() => location.reload(), 60); }
+    else if (w === 'settings') settings();
+    else if (w === 'howto') howTo();
+    else if (w === 'newclient') newClient();
+    else if (w === 'install' || w === 'enable') doSetup(w === 'install' ? 'install' : 'allow', k);
+  });
+  /* ----- keyboard: g then o/c/h/w/r to move, n new client, ? for the list ----- */
+  let gAt = 0;
+  function keysHelp() {
+    const d = dlg();
+    d.innerHTML = `<h3 id="dlg-h">Keyboard shortcuts</h3><div class="keys2">${[['g o', 'Overview'], ['g c', 'Clients'], ['g h', 'Hours'], ['g w', 'Workflows'], ['g r', 'Review'], ['n', 'New client'], ['?', 'This list']].map(([k, l]) => `<span>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join('')}</span><span>${l}</span>`).join('')}</div><div class="btns"><button class="primary" data-x>Close</button></div>`;
+    d.querySelector('[data-x]').onclick = () => d.close(); d.showModal();
+  }
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('dialog[open]')) return;
+    if (gAt && Date.now() - gAt < 1500) { gAt = 0; const h = {o: '#', c: '#clients', h: '#hours', w: '#run', r: '#review'}[e.key]; if (h) { e.preventDefault(); location.hash = h; } return; }
+    if (e.key === 'g') { gAt = Date.now(); return; }
+    if (e.key === 'n') { e.preventDefault(); newClient(); return; }
+    if (e.key === '?') { e.preventDefault(); keysHelp(); }
+  });
+  return {start, chrome, reviewView, runView, primaryFor, isLive, busy: () => running().length > 0, bind: c => { ctx = c; }};
+})();
+
+(async () => {
+  let d = null; const t0 = Date.now();
+  // The installed app can take several seconds to answer while it signs in; the platform itself gives up at 10 s.
+  if (window.claude && typeof window.claude.use === 'function') d = await Promise.race([window.claude.use('desktop').catch(() => null), new Promise(r => setTimeout(() => r(null), 12000))]);
+  const data = await DESK.start(d, Date.now() - t0);
+  boot(data || SNAP, DESK.isLive());
+  DESK.chrome();
+})();
+</script>
+</body>
+</html>

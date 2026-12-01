@@ -32,5 +32,14 @@ Keep `references/site-map.md` current. When a click path works, or Microsoft cha
 - Chats: read new messages from clients or the director since the last sweep. Do not reply without approval.
 - Team spreadsheet: opens in a Teams tab or Excel web. Find the consultant's rows by the Lead Consultant column. Append notes with " | ". If editing cells through the browser is unreliable, produce a paste-ready table instead.
 
+## Intake queue (new client applications)
+New clients arrive as applications, not emails. The director places each assigned client in the team's intake queue: config `intake_queue.where` (for example a Teams team > channel > Shared/Files tab > Documents > ... > Queue). Each client is a **folder named after the business**, holding the application PDF.
+- Open Teams, go to the team and channel, open the **Shared** (Files) tab, and click through the breadcrumb path to the Queue folder. Opening the same library in SharePoint ("Open in SharePoint" from the ... menu) is easier to read as text.
+- Find the folder by business name (from the ledger `business` column or the assignment). Folders are sorted A to Z; the Modified date shows when the client was queued.
+- Open the PDF, read every page (name, title, business, contact, address, description, AI tools in use, experience level, situation, top three services, biggest challenge, what success looks like, how they heard). Download a copy into `_intake/`.
+- Read only: never move, rename, delete, share or comment. Queue folders belong to the director.
+- If Chrome is signed in to a different Microsoft account and the team isn't listed, stop and ask the consultant to switch accounts or download the PDF themselves.
+- Scan the queue during `/sbaic:catch-up`: any folder modified since the last sweep whose business isn't in `ledger/clients.csv` is a possible new assignment; list it for the consultant, don't create the client without a yes.
+
 ## Workday and Zoho
 Use the tables from `sbaic.py week`. Enter day by day, then show the consultant a summary and stop. After the consultant confirms they submitted, run `sbaic.py mark workday --start ... --end ...` (or `zoho`). If the Zoho steps aren't in the site map yet, ask the consultant to walk you through once, then write the steps into the site map as an SOP.
